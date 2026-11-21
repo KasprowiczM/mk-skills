@@ -6,6 +6,9 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- README (EN, PL): descriptions and instructions for mk-boss and mk-prompt brought in line with the current skills (explicit-only triggers, invocation per install route, script and Quick Action paths, no per-skill versions).
+
 ## [0.7.1] - 2026-11-21
 
 ### Changed

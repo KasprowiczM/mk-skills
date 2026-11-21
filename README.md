@@ -7,12 +7,12 @@ Antigravity and Cursor. One repository, one installer.
 
 ## Skills
 
-| Skill | What it does | Status |
+| Skill | What it does | Invoke |
 |---|---|---|
-| [`mk-boss`](skills/mk-boss/SKILL.md) | Orchestrator mode: the session's model is the "boss" that plans and delegates work down a ladder of cheaper subagent models, then spot-checks the results. It can also consult a stronger model upward (advisor or expert) at defined points. The goal: the same quality at a lower cost. | 0.3.0 |
-| [`mk-prompt`](skills/mk-prompt/SKILL.md) | Turns rambling or dictated text into one short, well-structured prompt to review before sending. Also a macOS Quick Action and a shell script. Adds a Working mode section and picks fitting skills from your installed skills. In chat it first asks up to three short clarifying questions about real gaps, then refines the prompt as you add notes. | 0.4.0 |
+| [`mk-boss`](skills/mk-boss/SKILL.md) | Orchestrator mode: the session's model is the "boss" that plans and delegates work down a ladder of cheaper subagent models, then spot-checks the results. It can also consult a stronger model upward (advisor or expert) at defined points. The goal: the same quality at a lower cost. Runs only when you ask for it explicitly. | `/mk-boss:mk-boss` (plugin), `/mk-boss` or `$mk-boss` (`install.sh`) |
+| [`mk-prompt`](skills/mk-prompt/SKILL.md) | Turns rambling or dictated text into one short, well-structured prompt to review before sending. Also a macOS Quick Action and a shell script. Adds a Working mode section and picks fitting skills from your installed skills. In chat it first asks up to three short clarifying questions about real gaps, then refines the prompt as you add notes. | `/mk-prompt:mk-prompt` (plugin), `/mk-prompt` or `$mk-prompt` (`install.sh`) |
 
-Adding a skill later is one new folder under `skills/` plus one row above.
+Skill plugins carry no version: every push to `main` is an update. The repository release is 0.7.1 (see [CHANGELOG.md](CHANGELOG.md)). Adding a skill later is one new folder under `skills/` plus one row above.
 
 ## Mods
 
@@ -24,7 +24,7 @@ Mods are Claude Code plugins that change Claude's own interface. They need a Cla
 
 ## Claude Code: plugins
 
-This repository is one Claude Code plugin marketplace, `mk-skills`. Every skill (`mk-boss`, `mk-prompt`) and every mod (`mk-progress`) is a plugin in it, so you can install all of them or only the ones you pick. Plugin skills are invoked as `/<plugin>:<skill>`, for example `/mk-boss:mk-boss`.
+This repository is one Claude Code plugin marketplace, `mk-skills`. Every skill (`mk-boss`, `mk-prompt`) and every mod (`mk-progress`) is a plugin in it, so you can install all of them or only the ones you pick. Plugin skills are invoked as `/<plugin>:<skill>`: `/mk-boss:mk-boss` and `/mk-prompt:mk-prompt`. Skills installed with `install.sh` (sections below) have no plugin prefix: `/mk-boss`, `/mk-prompt`. Use one route per skill, not both.
 
 ```
 /plugin marketplace add KasprowiczM/mk-skills
@@ -85,10 +85,12 @@ did and records it in `~/.mk-skills/manifest`. Start a new session afterwards.
 
 | Harness | User-level skill folder | Source | Invoke | `mk-boss`: delegation down | `mk-boss`: consultation up |
 |---|---|---|---|---|---|
-| Claude Code | `~/.claude/skills` | verified ([docs](https://code.claude.com/docs/en/skills)) | `/mk-boss`, or automatically by description | tested | tested (advisor tool and `Agent` with a stronger model; Fable advisor and desktop Code tab untested) |
-| Codex | `~/.agents/skills` | verified ([docs](https://learn.chatgpt.com/docs/build-skills)) | `$mk-boss` or `/skills` (CLI/IDE), `@` in ChatGPT, or automatically | tested | partly tested (`codex exec` fallback confirmed; the model of a `spawn_agent` call is unproven) |
-| Antigravity | `~/.gemini/config/skills` | verified ([docs](https://antigravity.google/docs/skills)) | `/mk-boss` (App and CLI), naming it in a message, or automatically | tested for the flash helper (CLI) | partly tested (one-shot `agy --model ...` confirmed; the `pro` helper was not a stronger model on the tested account) |
-| Cursor | `~/.cursor/skills` | verified ([docs](https://cursor.com/docs/skills)) | type `/` in Agent chat and pick it, or automatically | untested | partly tested (Task `model` accepted in `cursor-agent`; helper by name refused there; IDE untested) |
+| Claude Code | `~/.claude/skills` | verified ([docs](https://code.claude.com/docs/en/skills)) | `/mk-boss` (`/mk-boss:mk-boss` is the plugin form) | tested | tested (advisor tool and `Agent` with a stronger model; Fable advisor and desktop Code tab untested) |
+| Codex | `~/.agents/skills` | verified ([docs](https://learn.chatgpt.com/docs/build-skills)) | `$mk-boss` or `/skills` (CLI/IDE), `@` in ChatGPT | tested | partly tested (`codex exec` fallback confirmed; the model of a `spawn_agent` call is unproven) |
+| Antigravity | `~/.gemini/config/skills` | verified ([docs](https://antigravity.google/docs/skills)) | `/mk-boss` (App and CLI), or naming it in a message | tested for the flash helper (CLI) | partly tested (one-shot `agy --model ...` confirmed; the `pro` helper was not a stronger model on the tested account) |
+| Cursor | `~/.cursor/skills` | verified ([docs](https://cursor.com/docs/skills)) | type `/` in Agent chat and pick it | untested | partly tested (Task `model` accepted in `cursor-agent`; helper by name refused there; IDE untested) |
+
+`mk-boss` never starts on its own: only when you ask for it (see Usage). `mk-prompt` can also load when your message matches its description.
 
 Test results are from 2026-11-19 (Claude Code 2.1.328, codex-cli 0.170.0, agy
 1.5.12, cursor-agent 2026.11.19) and are recorded in `ladders.toml` and the
@@ -110,9 +112,13 @@ if a path stops working, open an issue. Notes:
 
 ## Usage
 
+### mk-boss
+
+It runs only when you ask for it explicitly: "mk-boss", "boss mode", "orchestrator mode", "orkiestra", "jesteś szefem", "zleć subagentom", "taniej", "deleguj do tańszych modeli", "delegate to cheaper models", or, for the upward part, "doradca", "advisor", "consult a stronger model". It never starts itself for an ordinary multi-step task; at most it offers itself in one line. Invoke it as `/mk-boss:mk-boss` (plugin) or `/mk-boss` / `$mk-boss` (`install.sh`), or just say a phrase above. Examples:
+
 - "Use mk-boss: split this migration into assignments for cheaper models and
   check the results."
-- "orkiestra: zleć to subagentom i sprawdź wyniki."
+- "mk-boss, boss mode: delegate this to subagents and check the results."
 - "You are the boss, delegate the implementation, keep the cost down."
 
 On first use the skill reads `ladders.toml`, finds your model's rung and
@@ -140,9 +146,11 @@ harnesses use the mechanisms in `ladders.toml` (`[<harness>.up]`).
 
 ### mk-prompt
 
+Triggers: "mk-prompt", "prompt master", "ustrukturyzuj prompt", "przerób to na prompt", "zrób z tego prompt", "popraw mój prompt", "structure this prompt", "turn this into a prompt", or `/mk-prompt:mk-prompt` (plugin) / `/mk-prompt` (`install.sh`). The draft is material to rewrite, not a task: nothing is carried out until you say "wykonaj" or "go". Say "bez pytań" or "no questions" to skip the clarifying questions.
+
 Needs nothing in chat. The script and the Quick Action need the Claude Code CLI
 (`claude`) installed and signed in; set `PROMPT_MASTER_MODEL` to change the model
-(default `sonnet`; for the Quick Action use `--model`). On any problem (missing
+(default `sonnet`; for the Quick Action use `--model`); `PROMPT_MASTER_CLAUDE` sets the path to the `claude` binary if it is not found. On any problem (missing
 CLI, error, timeout, empty answer) the script returns your text unchanged.
 
 Working mode and skill selection: when the agent can see which skills are
@@ -151,7 +159,7 @@ skills under "Tools and resources", list up to four specialists under "Role",
 and for a task with several stages add a "Working mode" section, for example
 telling the agent to work in `mk-boss` orchestrator mode. The script builds
 the list from `PROMPT_MASTER_SKILLS_DIR` or, by default, the skills folder this
-skill is installed in (at most 60 skills, 160 characters each). Known limit:
+skill is installed in (at most 60 skills, 160 characters each); the folder is used only when it holds other skills besides `mk-prompt`. Set `PROMPT_MASTER_SKILLS_DIR` to a skills folder when `mk-prompt` is installed as a plugin, because the plugin folder holds only this one skill. Known limit:
 without a skills list the Working mode section is occasionally left out; you
 review the prompt before sending anyway.
 
@@ -200,17 +208,17 @@ The task has three stages. Work in `mk-boss` orchestrator mode: delegate
 research, implementation and verification to separate subagents.
 ```
 
-Three ways to use it:
+Three ways to use it. The script paths below are for `install.sh` into Claude Code (`~/.claude/skills/mk-prompt/`). With the plugin the scripts sit in the plugin cache (`~/.claude/plugins/cache/mk-skills/mk-prompt/<version>/skills/mk-prompt/scripts/`), a folder that changes on every update. So for the Quick Action and the terminal use a stable copy: your clone (`<clone>/skills/mk-prompt/scripts/`) or an `install.sh --link` install.
 
-1. **In chat, by name:** "ustrukturyzuj prompt: <your draft>". The agent may
+1. **In chat, by name:** "mk-prompt: <your draft>" (or "structure this prompt: …", "ustrukturyzuj prompt: …"). The agent may
    ask a few short questions first, then replies with the structured prompt
    only; add notes or corrections (it shows the whole prompt again), then say
    "go" / "wykonaj".
 2. **macOS Quick Action** (select text in any app, it replaces the selection):
    `bash ~/.claude/skills/mk-prompt/scripts/install-quick-action.sh`
-   (run it from the installed copy, in your harness's skill folder; the action
-   points at the folder the script lives in, so do not move that folder
-   afterwards). Flags: `--model <name>` (bakes `PROMPT_MASTER_MODEL=<name>` into
+   (run it from a stable copy: the installed skill folder of your harness or your clone; the action
+   points at the folder the script lives in, so do not move or delete that folder
+   afterwards, and re-run with `--force` after moving it). The default action name is "Ustrukturyzuj prompt". Flags: `--model <name>` (bakes `PROMPT_MASTER_MODEL=<name>` into
    the action; shell environment variables do not reach a Services action),
    `--name`, `--services-dir`, `--force`, `--uninstall`. Assign a shortcut in
    System Settings > Keyboard > Keyboard Shortcuts > Services > Text.

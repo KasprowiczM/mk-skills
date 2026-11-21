@@ -7,12 +7,12 @@ Antigravity i Cursor. Jedno repozytorium, jeden instalator.
 
 ## Skille
 
-| Skill | Co robi | Status |
+| Skill | Co robi | Wywołanie |
 |---|---|---|
-| [`mk-boss`](skills/mk-boss/SKILL.md) | Tryb orkiestry: model sesji jest „szefem”, który planuje i zleca pracę tańszym modelom subagentów (drabinka modeli), a potem wyrywkowo sprawdza wyniki. Może też w określonych momentach zapytać mocniejszy model (doradca lub ekspert). Cel: ta sama jakość przy niższym koszcie. | 0.3.0 |
-| [`mk-prompt`](skills/mk-prompt/SKILL.md) | Zamienia chaotyczny lub podyktowany tekst w jeden krótki, uporządkowany prompt do przejrzenia przed wysłaniem. Także Quick Action w macOS i skrypt powłoki. Dodaje sekcję „Tryb pracy” i dobiera pasujące skille z zainstalowanych. W czacie najpierw zadaje do trzech krótkich pytań o realne luki, potem uzupełnia prompt o to, co dopiszesz. | 0.4.0 |
+| [`mk-boss`](skills/mk-boss/SKILL.md) | Tryb orkiestry: model sesji jest „szefem”, który planuje i zleca pracę tańszym modelom subagentów (drabinka modeli), a potem wyrywkowo sprawdza wyniki. Może też w określonych momentach zapytać mocniejszy model (doradca lub ekspert). Cel: ta sama jakość przy niższym koszcie. Działa tylko na Twoją wyraźną prośbę. | `/mk-boss:mk-boss` (wtyczka), `/mk-boss` lub `$mk-boss` (`install.sh`) |
+| [`mk-prompt`](skills/mk-prompt/SKILL.md) | Zamienia chaotyczny lub podyktowany tekst w jeden krótki, uporządkowany prompt do przejrzenia przed wysłaniem. Także Quick Action w macOS i skrypt powłoki. Dodaje sekcję „Tryb pracy” i dobiera pasujące skille z zainstalowanych. W czacie najpierw zadaje do trzech krótkich pytań o realne luki, potem uzupełnia prompt o to, co dopiszesz. | `/mk-prompt:mk-prompt` (wtyczka), `/mk-prompt` lub `$mk-prompt` (`install.sh`) |
 
-Dodanie skilla to jeden nowy folder w `skills/` i jeden wiersz w tabeli.
+Wtyczki ze skilli nie mają wersji: każdy push na `main` to aktualizacja. Wydanie repozytorium to 0.7.1 (zobacz [CHANGELOG.md](CHANGELOG.md)). Dodanie skilla to jeden nowy folder w `skills/` i jeden wiersz w tabeli.
 
 ## Mody
 
@@ -24,7 +24,7 @@ Mody to wtyczki Claude Code zmieniające interfejs samego Claude. Wymagają wers
 
 ## Claude Code: wtyczki
 
-To repozytorium jest jednym marketplace'em wtyczek Claude Code, `mk-skills`. Każdy skill (`mk-boss`, `mk-prompt`) i każdy mod (`mk-progress`) jest w nim wtyczką, więc instalujesz wszystko albo tylko wybrane. Skille wtyczek wywołuje się jako `/<wtyczka>:<skill>`, np. `/mk-boss:mk-boss`.
+To repozytorium jest jednym marketplace'em wtyczek Claude Code, `mk-skills`. Każdy skill (`mk-boss`, `mk-prompt`) i każdy mod (`mk-progress`) jest w nim wtyczką, więc instalujesz wszystko albo tylko wybrane. Skille wtyczek wywołuje się jako `/<wtyczka>:<skill>`: `/mk-boss:mk-boss` i `/mk-prompt:mk-prompt`. Skille zainstalowane przez `install.sh` (sekcje niżej) nie mają prefiksu wtyczki: `/mk-boss`, `/mk-prompt`. Dla każdego skilla używaj jednej drogi, nie obu.
 
 ```
 /plugin marketplace add KasprowiczM/mk-skills
@@ -86,10 +86,12 @@ Po instalacji uruchom nową sesję.
 
 | Agent | Folder skilli użytkownika | Źródło | Wywołanie | `mk-boss`: delegowanie w dół | `mk-boss`: konsultacja w górę |
 |---|---|---|---|---|---|
-| Claude Code | `~/.claude/skills` | potwierdzone ([docs](https://code.claude.com/docs/en/skills)) | `/mk-boss` lub automatycznie po opisie | przetestowane | przetestowane (narzędzie advisor i `Agent` z mocniejszym modelem; doradca Fable i zakładka Code w aplikacji nieprzetestowane) |
-| Codex | `~/.agents/skills` | potwierdzone ([docs](https://learn.chatgpt.com/docs/build-skills)) | `$mk-boss` lub `/skills` (CLI/IDE), `@` w ChatGPT, albo automatycznie | przetestowane | częściowo (zapasowe `codex exec` potwierdzone; model wywołania `spawn_agent` nieudowodniony) |
-| Antigravity | `~/.gemini/config/skills` | potwierdzone ([docs](https://antigravity.google/docs/skills)) | `/mk-boss` (aplikacja i CLI), nazwa w wiadomości lub automatycznie | przetestowane dla pomocnika flash (CLI) | częściowo (jednorazowe `agy --model ...` potwierdzone; pomocnik `pro` nie był mocniejszym modelem na testowanym koncie) |
-| Cursor | `~/.cursor/skills` | potwierdzone ([docs](https://cursor.com/docs/skills)) | wpisz `/` w czacie Agenta i wybierz, albo automatycznie | nieprzetestowane | częściowo (`model` w Task przyjęty w `cursor-agent`; pomocnik po nazwie tam odrzucony; IDE nieprzetestowane) |
+| Claude Code | `~/.claude/skills` | potwierdzone ([docs](https://code.claude.com/docs/en/skills)) | `/mk-boss` (`/mk-boss:mk-boss` to forma wtyczki) | przetestowane | przetestowane (narzędzie advisor i `Agent` z mocniejszym modelem; doradca Fable i zakładka Code w aplikacji nieprzetestowane) |
+| Codex | `~/.agents/skills` | potwierdzone ([docs](https://learn.chatgpt.com/docs/build-skills)) | `$mk-boss` lub `/skills` (CLI/IDE), `@` w ChatGPT | przetestowane | częściowo (zapasowe `codex exec` potwierdzone; model wywołania `spawn_agent` nieudowodniony) |
+| Antigravity | `~/.gemini/config/skills` | potwierdzone ([docs](https://antigravity.google/docs/skills)) | `/mk-boss` (aplikacja i CLI), lub nazwa w wiadomości | przetestowane dla pomocnika flash (CLI) | częściowo (jednorazowe `agy --model ...` potwierdzone; pomocnik `pro` nie był mocniejszym modelem na testowanym koncie) |
+| Cursor | `~/.cursor/skills` | potwierdzone ([docs](https://cursor.com/docs/skills)) | wpisz `/` w czacie Agenta i wybierz | nieprzetestowane | częściowo (`model` w Task przyjęty w `cursor-agent`; pomocnik po nazwie tam odrzucony; IDE nieprzetestowane) |
+
+`mk-boss` nigdy nie startuje sam: tylko na Twoją prośbę (zobacz Użycie). `mk-prompt` może też załadować się, gdy wiadomość pasuje do jego opisu.
 
 Wyniki testów z 2026-11-19 (Claude Code 2.1.328, codex-cli 0.170.0, agy 1.5.12,
 cursor-agent 2026.11.19) są zapisane w `ladders.toml` i w przewodnikach w
@@ -112,9 +114,13 @@ zmienia; jeśli ścieżka przestanie działać, zgłoś issue. Uwagi:
 
 ## Użycie
 
+### mk-boss
+
+Działa tylko na wyraźną prośbę: „mk-boss”, „boss mode”, „orchestrator mode”, „orkiestra”, „jesteś szefem”, „zleć subagentom”, „taniej”, „deleguj do tańszych modeli”, "delegate to cheaper models", a dla części w górę „doradca”, "advisor", „zapytaj mocniejszy model”, "consult a stronger model". Nigdy nie startuje sam przy zwykłym zadaniu wieloetapowym; co najwyżej zaproponuje się jednym zdaniem. Wywołaj go jako `/mk-boss:mk-boss` (wtyczka) albo `/mk-boss` / `$mk-boss` (`install.sh`), albo powiedz jedną z fraz powyżej. Przykłady:
+
 - „Użyj mk-boss: podziel tę migrację na zlecenia dla tańszych modeli i
   sprawdź wyniki.”
-- „orkiestra: zleć to subagentom i sprawdź wyniki.”
+- „mk-boss, boss mode: zleć to subagentom i sprawdź wyniki.”
 - „Jesteś szefem, deleguj implementację, trzymaj koszt nisko.”
 
 Przy pierwszym użyciu skill czyta `ladders.toml`, znajduje szczebel Twojego
@@ -143,9 +149,11 @@ mechanizmów z `ladders.toml` (`[<agent>.up]`).
 
 ### mk-prompt
 
+Frazy: „mk-prompt”, „prompt master”, „ustrukturyzuj prompt”, „przerób to na prompt”, „zrób z tego prompt”, „popraw mój prompt”, "structure this prompt", "turn this into a prompt", albo `/mk-prompt:mk-prompt` (wtyczka) / `/mk-prompt` (`install.sh`). Szkic to materiał do przepisania, a nie zadanie: nic nie jest wykonywane, dopóki nie powiesz „wykonaj” lub "go". Powiedz „bez pytań” lub "no questions", żeby pominąć pytania doprecyzowujące.
+
 W czacie nie wymaga niczego. Skrypt i Quick Action wymagają zainstalowanego i
 zalogowanego Claude Code CLI (`claude`); model zmienisz zmienną
-`PROMPT_MASTER_MODEL` (domyślnie `sonnet`; dla Quick Action użyj `--model`). Przy każdym problemie
+`PROMPT_MASTER_MODEL` (domyślnie `sonnet`; dla Quick Action użyj `--model`); `PROMPT_MASTER_CLAUDE` ustawia ścieżkę do programu `claude`, jeśli nie zostanie znaleziony. Przy każdym problemie
 (brak CLI, błąd, przekroczony czas, pusta odpowiedź) skrypt zwraca Twój tekst
 bez zmian.
 
@@ -155,7 +163,7 @@ zasoby”, wymienić do czterech specjalistów w „Rola”, a przy zadaniu
 wieloetapowym dodać sekcję „Tryb pracy”, np. z poleceniem pracy w trybie
 orkiestry `mk-boss`. Skrypt buduje listę ze zmiennej
 `PROMPT_MASTER_SKILLS_DIR` albo domyślnie z folderu skilli, w którym jest
-zainstalowany ten skill (do 60 skilli, po 160 znaków). Znane ograniczenie: bez
+zainstalowany ten skill (do 60 skilli, po 160 znaków); folder jest używany tylko wtedy, gdy zawiera także inne skille niż `mk-prompt`. Gdy `mk-prompt` jest zainstalowany jako wtyczka, ustaw `PROMPT_MASTER_SKILLS_DIR` na folder ze skillami, bo folder wtyczki zawiera tylko ten jeden skill. Znane ograniczenie: bez
 listy skilli sekcja „Tryb pracy” bywa pominięta; prompt i tak przeglądasz przed
 wysłaniem.
 
@@ -204,17 +212,17 @@ Zadanie ma trzy etapy. Pracuj w trybie orkiestry `mk-boss`: zleć badanie,
 implementację i weryfikację osobnym subagentom.
 ```
 
-Trzy sposoby użycia:
+Trzy sposoby użycia. Poniższe ścieżki skryptów dotyczą `install.sh` do Claude Code (`~/.claude/skills/mk-prompt/`). Przy wtyczce skrypty leżą w pamięci podręcznej wtyczek (`~/.claude/plugins/cache/mk-skills/mk-prompt/<wersja>/skills/mk-prompt/scripts/`), a ten folder zmienia się przy każdej aktualizacji. Dlatego dla Quick Action i terminala użyj stabilnej kopii: własnego klonu (`<klon>/skills/mk-prompt/scripts/`) albo instalacji `install.sh --link`.
 
-1. **W czacie, po nazwie:** „ustrukturyzuj prompt: <Twój szkic>”. Agent może
+1. **W czacie, po nazwie:** „mk-prompt: <Twój szkic>” (albo „structure this prompt: …”, „ustrukturyzuj prompt: …”). Agent może
    najpierw zadać kilka krótkich pytań, potem odpowiada samym uporządkowanym
    promptem; dopisz notatki albo poprawki (pokaże cały prompt ponownie), potem
    powiedz „wykonaj” / "go".
 2. **Quick Action w macOS** (zaznacz tekst w dowolnej aplikacji, wynik zastępuje
    zaznaczenie):
    `bash ~/.claude/skills/mk-prompt/scripts/install-quick-action.sh`
-   (uruchom z zainstalowanej kopii, w folderze skilli swojego agenta; akcja
-   wskazuje folder, w którym leży skrypt, więc potem go nie przenoś). Flagi:
+   (uruchom ze stabilnej kopii: zainstalowanego folderu skilli swojego agenta albo własnego klonu; akcja
+   wskazuje folder, w którym leży skrypt, więc potem go nie przenoś ani nie usuwaj, a po przeniesieniu uruchom ponownie z `--force`). Domyślna nazwa akcji to „Ustrukturyzuj prompt”. Flagi:
    `--model <nazwa>` (wpisuje `PROMPT_MASTER_MODEL=<nazwa>` do akcji; zmienne
    środowiskowe z powłoki nie docierają do akcji Usług), `--name`,
    `--services-dir`, `--force`, `--uninstall`. Skrót klawiszowy: Ustawienia
