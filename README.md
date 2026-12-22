@@ -9,10 +9,10 @@ Antigravity and Cursor. One repository, one installer.
 
 | Skill | What it does | Invoke |
 |---|---|---|
-| [`mk-boss`](skills/mk-boss/SKILL.md) | Orchestrator mode: the session's model is the "boss" that plans and delegates work down a ladder of cheaper subagent models, then spot-checks the results. It can also consult a stronger model upward (advisor or expert) at defined points. The goal: the same quality at a lower cost. Runs only when you ask for it explicitly. | `/mk-boss:mk-boss` (plugin), `/mk-boss` or `$mk-boss` (`install.sh`) |
+| [`mk-boss`](skills/mk-boss/SKILL.md) | Orchestrator mode: the session's model is the "boss" that plans and delegates work down a ladder of cheaper subagent models (small jobs it does itself), then spot-checks the results. It can also consult a stronger model upward (advisor or expert) at defined points. The goal: the same quality at a lower cost. Runs only when you ask for it explicitly. | `/mk-boss:mk-boss` (plugin), `/mk-boss` or `$mk-boss` (`install.sh`) |
 | [`mk-prompt`](skills/mk-prompt/SKILL.md) | Turns rambling or dictated text into one short, well-structured prompt to review before sending. Also a macOS Quick Action and a shell script. Adds a Working mode section and picks fitting skills from your installed skills. In chat it first asks up to three short clarifying questions about real gaps, then refines the prompt as you add notes. | `/mk-prompt:mk-prompt` (plugin), `/mk-prompt` or `$mk-prompt` (`install.sh`) |
 
-Skill plugins carry no version: every push to `main` is an update. The repository release is 0.7.1 (see [CHANGELOG.md](CHANGELOG.md)). Adding a skill later is one new folder under `skills/` plus one row above.
+Skill plugins carry no version: every push to `main` is an update. The repository release is 0.8.0 (see [CHANGELOG.md](CHANGELOG.md)). Adding a skill later is one new folder under `skills/` plus one row above.
 
 ## Mods
 
@@ -20,7 +20,7 @@ Mods are Claude Code plugins that change Claude's own interface. They need a Cla
 
 | Mod | What it does | Version |
 |---|---|---|
-| [`mk-progress`](plugins/mk-progress/README.md) | A Claude Code mod: a side pane with live subagent cards (Clawd crab coloured by model, steps, time, tokens, cost) and a purple task progress bar above the prompt. | 0.9.6 |
+| [`mk-progress`](plugins/mk-progress/README.md) | A Claude Code mod: a side pane with live subagent cards (Clawd crab coloured by model, steps, time, tokens, cost) and a purple task progress bar above the prompt. | 0.10.0 |
 
 ## Claude Code: plugins
 
@@ -85,16 +85,17 @@ did and records it in `~/.mk-skills/manifest`. Start a new session afterwards.
 
 | Harness | User-level skill folder | Source | Invoke | `mk-boss`: delegation down | `mk-boss`: consultation up |
 |---|---|---|---|---|---|
-| Claude Code | `~/.claude/skills` | verified ([docs](https://code.claude.com/docs/en/skills)) | `/mk-boss` (`/mk-boss:mk-boss` is the plugin form) | tested | tested (advisor tool and `Agent` with a stronger model; Fable advisor and desktop Code tab untested) |
-| Codex | `~/.agents/skills` | verified ([docs](https://learn.chatgpt.com/docs/build-skills)) | `$mk-boss` or `/skills` (CLI/IDE), `@` in ChatGPT | tested | partly tested (`codex exec` fallback confirmed; the model of a `spawn_agent` call is unproven) |
-| Antigravity | `~/.gemini/config/skills` | verified ([docs](https://antigravity.google/docs/skills)) | `/mk-boss` (App and CLI), or naming it in a message | tested for the flash helper (CLI) | partly tested (one-shot `agy --model ...` confirmed; the `pro` helper was not a stronger model on the tested account) |
-| Cursor | `~/.cursor/skills` | verified ([docs](https://cursor.com/docs/skills)) | type `/` in Agent chat and pick it | untested | partly tested (Task `model` accepted in `cursor-agent`; helper by name refused there; IDE untested) |
+| Claude Code | `~/.claude/skills` | verified ([docs](https://code.claude.com/docs/en/skills)) | `/mk-boss` (`/mk-boss:mk-boss` is the plugin form) | tested | tested (`Agent` with a stronger model; Fable and desktop Code tab untested) |
+| Codex | `~/.agents/skills` | verified ([docs](https://learn.chatgpt.com/docs/build-skills)) | `$mk-boss` or `/skills` (CLI/IDE), `@` in ChatGPT | tested | tested (`spawn_agent` and the `codex exec` fallback; desktop app untested) |
+| Antigravity | `~/.gemini/config/skills` | verified ([docs](https://antigravity.google/docs/skills)) | `/mk-boss` (App and CLI), or naming it in a message | tested for the flash helper (CLI) | tested with one-shot `agy --model ...` (CLI); the `pro` helper is a second opinion, not a stronger model |
+| Cursor | `~/.cursor/skills` | verified ([docs](https://cursor.com/docs/skills)) | type `/` in Agent chat and pick it | partly tested (Task `model` confirmed in `cursor-agent`; no run from a higher boss; IDE untested) | tested in `cursor-agent` (Task `model` and the advisor helper by name; Fable and IDE untested) |
 
 `mk-boss` never starts on its own: only when you ask for it (see Usage). `mk-prompt` can also load when your message matches its description.
 
-Test results are from 2026-11-19 (Claude Code 2.1.328, codex-cli 0.170.0, agy
-1.5.12, cursor-agent 2026.11.19) and are recorded in `ladders.toml` and the
-harness guides under `skills/mk-boss/harness/`.
+Test results are from 2026-12-22 (Claude Code 2.1.355, codex-cli 0.179.0, agy
+1.6.2, cursor-agent 2.0.25; headless, read-only prompts) and are recorded in
+[`EVIDENCE.md`](skills/mk-boss/EVIDENCE.md). The Antigravity and Cursor helper
+runs used definitions with the same model and settings under other names.
 
 Paths were checked against the official documentation on 2026-11-19. Docs change;
 if a path stops working, open an issue. Notes:
@@ -121,28 +122,29 @@ It runs only when you ask for it explicitly: "mk-boss", "boss mode", "orchestrat
 - "mk-boss, boss mode: delegate this to subagents and check the results."
 - "You are the boss, delegate the implementation, keep the cost down."
 
-On first use the skill reads `ladders.toml`, finds your model's rung and
-delegates only to cheaper rungs. The ladders are examples: check them against
-your own model list and edit them (section 11 of
-[`SKILL.md`](skills/mk-boss/SKILL.md)).
+At start the skill reads one more file, the guide for your harness
+(`skills/mk-boss/harness/<name>.md`): model ladder, exact calls and pitfalls.
+It delegates only to cheaper rungs. The ladders cover, as of 2026-12-22, Claude
+(Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5), GPT (6.3 Astra, 6.2 Sol, 6.1 Terra,
+6 Luna), Gemini (Carbon above Neon, then Helium) and, in Cursor, Grok 4.7 over
+Composer 2.5 with an Opus 5.6 advisor, next to the Claude rungs. Check them
+against your own model list; to change them, see "Updating a ladder" in
+[`EVIDENCE.md`](skills/mk-boss/EVIDENCE.md).
+
+What you say in the conversation wins over your standing instructions
+(`AGENTS.md`, `CLAUDE.md`, or a "Local settings" section at the end of the
+skill), and those win over the skill.
 
 #### Consulting a stronger model (upward)
 
-Work only goes down the ladder; questions may go up. At defined points the boss
-asks the next model above it for one **advisor** answer (a few hundred words,
-no tools) or one read-only **expert** review (at most 40 lines), keeps the
-task and checks the result like any other work. The triggers: before a
-production write or irreversible step; a migration, data or security plan; the
-same failure after two own attempts; an expensive-to-reverse design choice; a
-subagent that failed its one correction; one critique of a finished multi-stage
-task. Budget: three upward calls per stage, one expert. A top rung marked
-`consent = true` in `ladders.toml` needs your yes before its first call. Say
-"doradca", "advisor" or "consult a stronger model" to ask for it explicitly.
-
-In Claude Code you can enable the built-in advisor: `/advisor opus`, the
-setting `advisorModel`, or `claude --advisor opus`. Without it the skill uses
-the `Agent` tool with the next model up, so it works either way. Other
-harnesses use the mechanisms in `ladders.toml` (`[<harness>.up]`).
+Work only goes down the ladder; questions may go up: one **advisor** answer or
+one read-only **expert** review from the next model above, at defined points
+(for example before a production write, or when the same failure returns after
+two attempts), with a budget of three calls per stage. The triggers are listed
+in [`SKILL.md`](skills/mk-boss/SKILL.md). A rung marked "consent" needs your yes
+before its first call. Say "doradca", "advisor" or "consult a stronger model" to
+ask for it explicitly. In Claude Code this is an `Agent` call with the next
+model up; the built-in advisor is deprecated and is switched off on 2027-01-05.
 
 ### mk-prompt
 
@@ -156,7 +158,8 @@ CLI, error, timeout, empty answer) the script returns your text unchanged.
 Working mode and skill selection: when the agent can see which skills are
 installed (or the script finds them, see below), the prompt can name fitting
 skills under "Tools and resources", list up to four specialists under "Role",
-and for a task with several stages add a "Working mode" section, for example
+and for a task with several stages add a "Working mode" section (the only place
+an orchestrator or skill-finding skill is named), for example
 telling the agent to work in `mk-boss` orchestrator mode. The script builds
 the list from `PROMPT_MASTER_SKILLS_DIR` or, by default, the skills folder this
 skill is installed in (at most 60 skills, 160 characters each); the folder is used only when it holds other skills besides `mk-prompt`. Set `PROMPT_MASTER_SKILLS_DIR` to a skills folder when `mk-prompt` is installed as a plugin, because the plugin folder holds only this one skill. Known limit:
@@ -266,7 +269,7 @@ Only paths that `install.sh` recorded are removed.
 - **"skip ... (exists)".** The target already exists; use `--force` to replace it.
 - **The subagent used the boss's model and saved nothing.** The harness ignored
   the model choice or the ladder names a model your account does not have. Check
-  `ladders.toml` against your model list.
+  `skills/mk-boss/harness/<name>.md` against your model list.
 - **Antigravity/Cursor helpers are not found.** Confirm the files exist in
   `~/.gemini/config/agents/` / `~/.cursor/agents/`.
 - **Is it safe?** The scripts only write to the folders above and

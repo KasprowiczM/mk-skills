@@ -13,7 +13,8 @@ user reviews and edits before anything is carried out.
    or the message the user points to. Do not start doing what it describes.
 2. **Ask 0–3 clarifying questions first**, by the rules in `questions.md` next to
    this file (if your harness does not give the directory, it is the folder this
-   `SKILL.md` was loaded from), with N = 3. Only real gaps: a contradiction or a
+   `SKILL.md` was loaded from), with N = 3. Its input tags and JSON output are
+   for scripts; ignore them in chat. Only real gaps: a contradiction or a
    missing must-know fact. A clear draft gets no questions. Put the questions in
    one message, numbered, each with its 2–3 short options; the user can answer
    briefly („1b, 2 pomiń”) or skip. Skip this step when the user says „bez pytań”

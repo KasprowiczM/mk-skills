@@ -8,8 +8,8 @@ Thanks for looking. This is a small personal collection, so keep changes small.
   Cursor), its version, what you ran and what happened. For a skill that
   behaved badly, quote the instruction that was followed or ignored.
 - For a change, open an issue first or a pull request with one focused change.
-  Wrong or outdated model names in `ladders.toml` and wrong skill-folder paths
-  are especially welcome, with a link to the official documentation.
+  Wrong or outdated model names in `skills/mk-boss/harness/<name>.md` and wrong
+  skill-folder paths are especially welcome, with a link to the official documentation.
 
 ## Layout: one repo, one marketplace
 
@@ -25,7 +25,7 @@ Why this form: tested with `claude plugin marketplace add` and `install` in a th
 
 ## Add a new skill
 
-1. Create `skills/<name>/SKILL.md` (frontmatter `name`, `description`) plus any extra files in that folder.
+1. Create `skills/<name>/SKILL.md` (frontmatter `name`, `description`) plus any extra files in that folder. The frontmatter must be valid YAML (quote a description that contains `: `).
 2. Add a marketplace entry in `.claude-plugin/marketplace.json`: `name` = folder name, `"source": "./"`, `"skills": ["./skills/<name>"]`, `description`, `author`, `homepage`, `category`, `keywords`. No `version`: the commit SHA is the version, so every push is an update.
 3. Add a row to the Skills table in `README.md` and `README.pl.md`, and a CHANGELOG entry; bump `VERSION`.
 4. Run `scripts/check.sh` and `bash install.sh --harness all --skill all --dry-run`.
@@ -42,14 +42,13 @@ Why this form: tested with `claude plugin marketplace add` and `install` in a th
 ## Run the checks locally
 
 There are no GitHub Actions workflows in this repository on purpose. Before you
-send a change, run:
+send a change, run (`check.sh` needs PyYAML or `uv` for the frontmatter check):
 
 ```bash
-scripts/check.sh                       # marketplace, plugins, mod tests, skills vs entries
+scripts/check.sh                       # marketplace, plugins, mod tests, frontmatter, skills vs entries
 bash -n scripts/*.sh
 bash -n install.sh uninstall.sh skills/*/scripts/*.sh
 shellcheck install.sh uninstall.sh skills/*/scripts/*.sh   # if you have shellcheck
-python3 -c "import tomllib; tomllib.load(open('skills/mk-boss/ladders.toml','rb'))"
 bash install.sh --harness all --skill all --dry-run
 HOME="$(mktemp -d)" bash install.sh --harness claude --skill all   # throwaway HOME
 ```

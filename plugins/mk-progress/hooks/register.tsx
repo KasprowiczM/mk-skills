@@ -513,7 +513,8 @@ function syncSwitcher($: EngineInterface) {
 
 function syncTimers($: EngineInterface) {
   syncSwitcher($)
-  if (working() && !off) {
+  syncShimmer($)
+  if (working() && !off && !hidden) {
     ticker ??= $.clock.every(TICK_MS, () => {
       void tick($).catch(() => undefined)
     })
@@ -538,6 +539,10 @@ async function publish($: EngineInterface) {
 }
 
 async function addHelper($: EngineInterface, id: string, description: string, type: string, model: string, effort = '') {
+  // Nothing is awaited between the look and the push: two callers cannot both add one agent.
+  const at = epoch
+  const now = await $.clock.now()
+  if (at !== epoch) return
   const known = helpers.find(hp => hp.id === id)
   if (known) {
     // Found first through its own tool calls: fill in what the spawn knows.
@@ -549,7 +554,6 @@ async function addHelper($: EngineInterface, id: string, description: string, ty
     return
   }
   const wasIdle = working() === 0
-  const now = await $.clock.now()
   helpers.push({
     id,
     description: redact(description) || 'Subagent',
@@ -656,7 +660,6 @@ async function setOff($: EngineInterface, value: boolean) {
     await $.ui.close({ id: PANE }).catch(() => undefined)
   }
   syncTimers($)
-  syncShimmer($)
 }
 
 const HIDE_KEY = `${NAME}:hidden`
@@ -677,8 +680,7 @@ async function readSwitch($: EngineInterface) {
       hidden = nowHidden
       // The band reads this key, so a change redraws it.
       await $.state.set(HIDDEN, hidden)
-      syncShimmer($)
-      syncSwitcher($)
+      syncTimers($)
     }
     await setOff($, json[NAME] === false)
   } catch {
@@ -699,8 +701,7 @@ async function setHidden($: EngineInterface, value: boolean) {
   }
   hidden = value
   await $.state.set(HIDDEN, hidden)
-  syncShimmer($)
-  syncSwitcher($)
+  syncTimers($)
   if (value) await $.ui.close({ id: PANE }).catch(() => undefined)
 }
 
@@ -724,22 +725,25 @@ async function switchPoll($: EngineInterface) {
 // ---------- The plan: one list per chat, shared with chat-inventory through a file ----------
 
 const PLAN_TOOL = 'mcp__mk-progress__plan'
-const MIRRORED = new Set(['TodoWrite', 'TaskCreate', 'TaskUpdate'])
+// The task list of the Claude app's Code tab.
+const APP_PLAN = 'mcp__ccd_turn__update_plan'
+const MIRRORED = new Set(['TodoWrite', 'TaskCreate', 'TaskUpdate', APP_PLAN])
 const PLAN_PROMPT =
-  'MK Progress shows the user your to-do list as a progress bar. Keep that list with TodoWrite or TaskCreate and TaskUpdate when you have them; ' +
-  'otherwise use the mcp__mk-progress__plan tool, which is loaded on demand: if its schema is not in your tool list, load it first with ToolSearch (query "select:mcp__mk-progress__plan"). ' +
+  'MK Progress shows the user your to-do list as a progress bar. Keep it with TodoWrite, TaskCreate and TaskUpdate, or mcp__ccd_turn__update_plan when you have one; ' +
+  'if you keep one of these, do not also call mcp__mk-progress__plan. ' +
+  'Otherwise use mcp__mk-progress__plan, loaded on demand: if its schema is not in your tool list, load it with ToolSearch (query "select:mcp__mk-progress__plan"). ' +
   'For any task that needs 2 or more steps or tool calls, make the list first, before other tools, with every step in order and the first one in_progress. ' +
-  'Send the full list again each time a step finishes or a new one starts. Mark the last step completed before your final answer. ' +
-  'When you write a plan for the user to approve, save its steps too, all pending, so the plan shows in the bar and the Chat Inventory to-do list. ' +
+  'Update it each time a step finishes or a new one starts, and complete the last step before your final answer. ' +
+  'When you write a plan for the user to approve, save its steps too, all pending. ' +
   'A step that launches subagents is one step. Skip it only for a one-line answer with no tool calls.'
 // Main-chat tool calls in a turn, with no plan yet, before the nudge to make one.
 const NUDGE_AFTER = 3
 // Tool calls since the last plan update before the nudge to tick it.
 const STALE_AFTER = 8
 const NUDGE_NEW =
-  'MK Progress: you have no plan for this task yet. Save one now with every step in order, so the user sees your progress: TodoWrite or TaskCreate, or mcp__mk-progress__plan (load it with ToolSearch first if its schema is not in your tool list).'
+  'MK Progress: you have no plan for this task yet. Save one now with every step in order, so the user sees your progress: TodoWrite, TaskCreate or mcp__ccd_turn__update_plan if you have one, else mcp__mk-progress__plan (load it with ToolSearch first if its schema is not in your tool list).'
 const NUDGE_STALE =
-  'MK Progress: the plan has not changed in a while. If a step finished, send the full list now (TodoWrite, TaskUpdate or mcp__mk-progress__plan).'
+  'MK Progress: the plan has not changed in a while. If a step finished, update the list you keep now (TodoWrite, TaskUpdate, mcp__ccd_turn__update_plan or mcp__mk-progress__plan).'
 const STATUSES: readonly PlanStatus[] = ['pending', 'in_progress', 'completed']
 const SHIMMER_MS = 350
 // How long a finished plan stays at 100% before the band goes away.
@@ -757,6 +761,14 @@ let planShown = false
 let shimmer: { cancel: () => void } | null = null
 let holdTimer: { cancel: () => void } | null = null
 let shimN = 0
+// True from a prompt (or a main-chat model request) until the main turn ends.
+let mainBusy = false
+// Plan updates run one after another: each reads the list the one before it left.
+let planChain: Promise<unknown> = Promise.resolve()
+// The app's own list as its last calls left it: its step numbers point into this one.
+let appSteps: StepIn[] | null = null
+// Counts /clear and resume: work begun for the earlier chat is dropped.
+let epoch = 0
 // The plan nudge: main-chat tool calls this turn, and whether a plan came in.
 let turnCalls = 0
 let turnPlanned = false
@@ -816,15 +828,18 @@ async function drawPlan($: EngineInterface) {
 
 /** The shimmer clock runs only while a shown plan has a step in progress. */
 function syncShimmer($: EngineInterface) {
-  const need = !off && !hidden && planShown && !!plan?.steps.some(st => st.status === 'in_progress')
+  const need = !off && !hidden && (mainBusy || working() > 0) && planShown && !!plan?.steps.some(st => st.status === 'in_progress')
   if (need) {
     shimmer ??= $.clock.every(SHIMMER_MS, () => {
       shimN += 1
       void $.state.set(SHIM, shimN).catch(() => undefined)
     })
-  } else {
-    shimmer?.cancel()
+  } else if (shimmer) {
+    shimmer.cancel()
     shimmer = null
+    // Come to rest on the frame that shows the tip, not on its blank half.
+    shimN = 0
+    void $.state.set(SHIM, shimN).catch(() => undefined)
   }
 }
 
@@ -841,7 +856,9 @@ async function applyPlan($: EngineInterface, title: string | undefined, given: S
   // Plan text is shown, toasted and saved to a file: nothing secret-looking goes in.
   const incoming = given.map(st => ({ ...st, text: redact(st.text) }))
   if (title) title = redact(title)
+  const at = epoch
   const now = new Date(await $.clock.now()).toISOString()
+  if (at !== epoch) return
   const allDone = incoming.length > 0 && incoming.every(st => st.status === 'completed')
   // A list with work left in it after a finished plan is a new plan.
   const fresh = !plan || (planDone && !allDone)
@@ -901,7 +918,46 @@ async function planFromTool($: EngineInterface, args: Record<string, unknown>) {
   return `Plan saved: ${doneCount(steps)} of ${steps.length} steps done.`
 }
 
-/** TodoWrite, TaskCreate and TaskUpdate on the main chat feed the same plan. */
+/** Runs a plan update after the ones before it; one that fails does not stop the next. */
+function queuePlan<T>(job: () => Promise<T>): Promise<T | undefined> {
+  const at = epoch
+  const run = planChain.then(() => (at === epoch ? job() : undefined))
+  planChain = run.catch(() => undefined)
+  return run
+}
+
+/** One `update_plan` call: `items` is the whole list; else `done` and `start` (1-based) and `advance` change the list it has. */
+function appList(args: Record<string, unknown>, had: StepIn[]): StepIn[] | null {
+  if (Array.isArray(args.items)) {
+    const steps: StepIn[] = []
+    for (const it of args.items as unknown[]) {
+      const o = (it && typeof it === 'object' ? it : {}) as Record<string, unknown>
+      const text = typeof o.content === 'string' ? oneLine(o.content) : ''
+      if (text) steps.push({ text, status: isStatus(o.status) ? o.status : 'pending' })
+    }
+    return steps
+  }
+  const steps = had.map(st => ({ ...st }))
+  const mark = (n: unknown, status: PlanStatus) => {
+    const st = typeof n === 'number' ? steps[n - 1] : undefined
+    if (!st) return false
+    st.status = status
+    return true
+  }
+  let changed = false
+  for (const n of Array.isArray(args.done) ? (args.done as unknown[]) : []) changed = mark(n, 'completed') || changed
+  changed = mark(args.start, 'in_progress') || changed
+  if (args.advance === true) {
+    const i = steps.findIndex(st => st.status === 'in_progress')
+    if (i >= 0) changed = mark(i + 1, 'completed')
+    const later = steps.findIndex((st, k) => k > i && st.status === 'pending')
+    const next = later >= 0 ? later : steps.findIndex(st => st.status === 'pending')
+    changed = mark(next + 1, 'in_progress') || changed
+  }
+  return changed ? steps : null
+}
+
+/** TodoWrite, TaskCreate, TaskUpdate and the app's update_plan on the main chat feed the same plan. */
 async function mirror($: EngineInterface, tool: string, args: Record<string, unknown>, r: unknown) {
   const res = (r as { result?: unknown; isError?: boolean; deny?: string } | undefined) ?? {}
   if (res.deny || res.isError) return
@@ -913,6 +969,15 @@ async function mirror($: EngineInterface, tool: string, args: Record<string, unk
       const text = typeof o.content === 'string' ? oneLine(o.content) : ''
       if (text) steps.push({ text, status: isStatus(o.status) ? o.status : 'pending' })
     }
+    await applyPlan($, undefined, steps)
+    return
+  }
+  if (tool === APP_PLAN) {
+    // After a reload the saved plan stands in for the app's list.
+    const had = appSteps ?? (plan?.steps ?? []).map(st => ({ text: st.text, status: st.status }))
+    const steps = appList(args, had)
+    if (!steps) return
+    appSteps = steps
     await applyPlan($, undefined, steps)
     return
   }
@@ -963,6 +1028,42 @@ async function loadPlan($: EngineInterface) {
   } catch (err) {
     await log($, `load plan: ${String(err)}`)
   }
+}
+
+/** After /clear or a resume the process goes on as another chat: nothing of the earlier one stays. */
+async function resetChat($: EngineInterface) {
+  epoch += 1
+  helpers = []
+  seats = 0
+  nextHue = 0
+  strangers.clear()
+  plan = null
+  planDone = false
+  planShown = false
+  appSteps = null
+  mainBusy = false
+  turnCalls = 0
+  turnPlanned = false
+  nudged = false
+  sincePlan = 0
+  staleNudged = false
+  // Read again at the next prompt: the engine has not switched ids yet.
+  sessionId = ''
+  holdTimer?.cancel()
+  holdTimer = null
+  syncTimers($)
+  await $.state.set(HELPERS, [])
+  await $.state.set(PLAN, null)
+}
+
+/** A main turn is starting: take this chat's id and saved plan if a reset dropped them, and let the bar move. */
+async function wake($: EngineInterface) {
+  mainBusy = true
+  if (!sessionId) {
+    sessionId = await $.session.id().catch(() => '')
+    await loadPlan($)
+  }
+  syncShimmer($)
 }
 
 /** Plan files of chats gone quiet for a week are deleted; best effort, never breaks the start. */
@@ -1132,9 +1233,11 @@ export const register: Register = on => {
       if (!switcher) await switchPoll($).catch(() => undefined)
       if (off) return { result: `${TITLE} is off, so no plan was saved. Carry on without it.` } as never
       if (id) return { result: 'Only the main chat keeps a plan. Carry on with your task.' } as never
+      // The model calls this only inside a running turn.
+      mainBusy = true
       let said = 'Plan not saved: something went wrong. Carry on.'
       try {
-        said = await planFromTool($, args)
+        said = (await queuePlan(() => planFromTool($, args))) ?? said
       } catch (err) {
         await log($, `plan: ${String(err)}`)
       }
@@ -1152,11 +1255,12 @@ export const register: Register = on => {
       const r = await next(e)
       turnPlanned = true
       sincePlan = 0
-      void mirror($, tool, args, r).catch(err => log($, `mirror ${tool}: ${String(err)}`))
+      void queuePlan(() => mirror($, tool, args, r)).catch(err => log($, `mirror ${tool}: ${String(err)}`))
       return r
     }
     const r = await next(e)
-    return withNudge(r)
+    // Hidden, there is no bar to keep: the model is not nudged about one.
+    return hidden ? r : withNudge(r)
   })
 
   // A new prompt is a new task: the plan nudge counts from zero.
@@ -1168,8 +1272,20 @@ export const register: Register = on => {
     staleNudged = false
     // A sleeping poll wakes here: the switches may have changed since it stopped.
     if (!switcher) await switchPoll($).catch(() => undefined)
-    return next(e)
+    const r = await next(e)
+    if (!(r as { drop?: string } | undefined)?.drop) await wake($).catch(err => log($, `wake: ${String(err)}`))
+    return r
   })
+
+  // Absent on an engine without the event, where nothing is lost but the reset.
+  try {
+    on('session.end', async ($, e, next) => {
+      if (e.reason === 'clear' || e.reason === 'resume') await resetChat($).catch(err => log($, `reset: ${String(err)}`))
+      return next(e)
+    })
+  } catch {
+    // No such event here.
+  }
 
   // A short system-prompt section, only while the mod is on.
   on('prompt.compose', async ($, e, next) => {
@@ -1180,6 +1296,8 @@ export const register: Register = on => {
 
   // Each model request of a helper: its model, effort and token counts.
   on('turn.step', async function* ($, e, next) {
+    // A turn can start with no prompt (a continuation): the main chat's model request wakes the bar too.
+    if (!e.agentId && !off && !mainBusy) await wake($).catch(err => log($, `wake: ${String(err)}`))
     const r = yield* next(e)
     const id = e.agentId
     if (id && !off) {
@@ -1192,6 +1310,10 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     const r = await next(e)
     const id = e.agentId
+    if (!id) {
+      mainBusy = false
+      syncShimmer($)
+    }
     if (id && !off && helpers.some(hp => hp.id === id)) {
       const failed = e.reason === 'error' || e.reason === 'refusal' || e.isAborted
       void finish($, id, failed ? 'failed' : 'done', e.usage ?? null).catch(err => log($, `turn: ${String(err)}`))

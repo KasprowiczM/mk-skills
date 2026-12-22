@@ -6,8 +6,28 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-22
+
+### Added
+- `mk-boss`: a "delegate or do it yourself" rule based on the price difference and the subagent start-up cost; a fixed assignment form; how to write for each rung; no polling; an explicit precedence rule (conversation, then your standing instructions or a "Local settings" section, then the skill).
+- `skills/mk-boss/EVIDENCE.md`: test records and how to update a ladder.
+- `scripts/check.sh`: strict YAML check of the frontmatter of skills and helpers, and of the files a skill names (needs PyYAML or `uv`).
+
 ### Changed
-- README (EN, PL): descriptions and instructions for mk-boss and mk-prompt brought in line with the current skills (explicit-only triggers, invocation per install route, script and Quick Action paths, no per-skill versions).
+- `mk-boss`: current models (Claude Opus 5.6 and Sonnet 5.6; GPT-6.3 Astra; Gemini Helium, Carbon above Neon; Grok 4.7 and Composer 2.5 with an Opus 5.6 advisor). Argon is gone.
+- `mk-boss`: each `harness/<name>.md` holds its own ladder tables, calls and pitfalls. At start the boss reads two files (about 13 KB) instead of three (about 36 KB). Sections were renumbered; ladder editing moved from the skill to `EVIDENCE.md` ("Updating a ladder").
+- `mk-boss` on Antigravity: `mk-boss-pro` is a second opinion, not an upward helper; upward calls go through one-shot `agy --model`.
+- `mk-boss` on Claude Code: upward calls use the `Agent` tool with the next model up; the built-in advisor is deprecated (switched off on 2027-01-05) and is no longer recommended.
+- `mk-prompt`: instructions and questions name all four harnesses, not only Claude Code; an orchestrator or skill-finding skill is named only in the "Working mode" section; chat use ignores the JSON format of `questions.md`. The default model stays `sonnet`: in a small comparison on 2026-12-22 (3 drafts) Haiku 5.5 kept a deadline the draft had corrected and mixed Polish and English headings, and effort `low` was no faster than the default.
+- mk-progress 0.10.0: the Code tab's task list feeds the bar; `/clear` and resume drop the earlier chat's plan and cards; while the bar is hidden the mod sends no reminder nudges and runs no ticker or poll (the short plan instruction stays); the bar is still when nothing is working; fixes for simultaneous task calls and duplicate cards.
+- README (EN, PL), `docs/harnesses.md`, CONTRIBUTING: in line with the current skills and test results (explicit-only triggers, invocation per install route, script and Quick Action paths, no per-skill versions).
+
+### Removed
+- `skills/mk-boss/ladders.toml`. If you edited it, move your changes into `harness/<name>.md`. Reinstall with `--force`: without it `install.sh` keeps the old skill and helper files.
+
+### Fixed
+- `mk-boss` on Codex: a stronger model is asked with `fork_turns: "none"`; a full-history fork ignores the chosen model.
+- `mk-boss`: the frontmatter was invalid YAML (unquoted colon in the description), so a harness with a strict parser could drop the skill.
 
 ## [0.7.1] - 2026-11-21
 
@@ -139,7 +159,8 @@ path.
   never overwrites without `--force`).
 - English and Polish READMEs, CONTRIBUTING, SECURITY, MIT license.
 
-[Unreleased]: https://github.com/KasprowiczM/mk-skills/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/KasprowiczM/mk-skills/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/KasprowiczM/mk-skills/compare/v0.7.1...v0.8.0
 [0.4.0]: https://github.com/KasprowiczM/mk-skills/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/KasprowiczM/mk-skills/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/KasprowiczM/mk-skills/compare/v0.1.0...v0.2.0

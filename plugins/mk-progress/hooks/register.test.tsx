@@ -30,12 +30,18 @@ let switchReads = 0
 /** What ui.open answers: false for a terminal too narrow to seat a pane nobody asked for. Newest test only. */
 let placed = true
 
+/** What $.session.id answers and what a tool call answers beneath the mod. Newest test only. */
+let sessionNow = 'sess1'
+let toolAnswer: Record<string, unknown> = { result: 'ok' }
+
 /** Each tool spec the mod registered, newest test only. */
 let specs: { isDeferred?: boolean }[] = []
 
 /** Mocks every $ call the mod makes; `files` stands in for the disk. */
 function rig(on: On, files: Record<string, string>) {
   placed = true
+  sessionNow = 'sess1'
+  toolAnswer = { result: 'ok' }
   const ids = ['agent-a1', 'agent-a2', 'agent-a3']
   const agents: Agent[] = []
   const statuses: (string | undefined)[] = []
@@ -46,7 +52,7 @@ function rig(on: On, files: Record<string, string>) {
   const toasts: string[] = []
 
   on('session.start', async ($, e) => ({ cwd: e.cwd }) as never)
-  on('session.id', async () => ({ value: 'sess1' }) as never)
+  on('session.id', async () => ({ value: sessionNow }) as never)
   on('session.usage', async () => ({ value: { startedAt: 0, context: {}, rateLimits: [], cost: { usd: 0.42 } } }) as never)
   on('command.register', async () => ({ value: undefined }) as never)
   on('tool.register', async ($, e) => {
@@ -80,7 +86,7 @@ function rig(on: On, files: Record<string, string>) {
     toasts.push((e as { text: string }).text)
     return { value: undefined } as never
   })
-  on('tool.call', async () => ({ result: 'ok' }) as never)
+  on('tool.call', async () => ({ ...toolAnswer }) as never)
   // Beneath the plugins a pane nobody draws is empty.
   on('ui.render', async ($, e) => {
     const { Box } = $.ui.resolve(e)
@@ -1268,4 +1274,181 @@ test('Clawd: only the claws and the legs move; head and body are the same in eve
   expect(frames.size, 'the four limb frames show up').toBe(4)
   expect(middles.size, 'head and body never change, eyes aside').toBe(1)
   expect(blinks > 0 && blinks < 6, 'it blinks briefly, not every cycle').toBe(true)
+})
+
+// ---------- The app's task list, session changes, hidden, and races ----------
+
+type Call = (input: unknown) => Promise<{ result?: unknown; context?: string[] }>
+type Files = Record<string, string>
+
+const APP = 'mcp__ccd_turn__update_plan'
+const items = (...rows: [string, string][]) => rows.map(([content, status]) => ({ content, status }))
+
+/** The saved plan of one chat as "text:status". */
+const saved = (files: Files, id = 'sess1') => {
+  const key = Object.keys(files).find(k => k.endsWith(`/mods-state/plan-${id}.json`))
+  return key ? (JSON.parse(files[key]!) as { steps: { text: string; status: string }[] }).steps.map(st => `${st.text}:${st.status}`) : undefined
+}
+
+test('the app task list fills the plan, moves by advance, done and start, and stops the nudge', { timeoutMs: 30000 }, async ($, on) => {
+  const files: Files = {}
+  const { clock } = rig(on, files)
+  await $.session.start({ source: 'startup', cwd: '/home/test/work', surface: 'desktop', isInteractive: true } as never)
+  await clock.settle()
+  const callTool = $.tool.call as unknown as Call
+  const update = async (args: Record<string, unknown>, n: number) => {
+    const r = await callTool({ tool: APP, tool_use_id: `u${n}`, ...args })
+    await clock.settle()
+    return r
+  }
+
+  await update({ scope: 'Deck', items: items(['A', 'in_progress'], ['B', 'pending'], ['C', 'pending'], ['D', 'pending']) }, 1)
+  expect(saved(files), 'items is the whole list').toEqual(['A:in_progress', 'B:pending', 'C:pending', 'D:pending'])
+  for (let i = 0; i < 4; i++) expect((await callTool({ tool: 'Bash', tool_use_id: `b${i}`, command: 'ls' })).context ?? [], `call ${i + 1}: no nudge`).toHaveLength(0)
+
+  await update({ advance: true }, 2)
+  expect(saved(files), 'advance').toEqual(['A:completed', 'B:in_progress', 'C:pending', 'D:pending'])
+  await update({ done: [2, 3], start: 4 }, 3)
+  expect(saved(files), 'done and start, counted from 1').toEqual(['A:completed', 'B:completed', 'C:completed', 'D:in_progress'])
+  await update({ done: [9] }, 4)
+  expect(saved(files), 'a number outside the list changes nothing').toEqual(['A:completed', 'B:completed', 'C:completed', 'D:in_progress'])
+  await update({ items: items(['E', 'in_progress'], ['F', 'pending']), advance: false }, 5)
+  expect(saved(files), 'a new list replaces the old').toEqual(['E:in_progress', 'F:pending'])
+})
+
+test('a refused or failed app list call, and a subagent one, change no plan', { timeoutMs: 30000 }, async ($, on) => {
+  const files: Files = {}
+  const { clock } = rig(on, files)
+  await $.session.start({ source: 'startup', cwd: '/home/test/work', surface: 'desktop', isInteractive: true } as never)
+  await clock.settle()
+  const callTool = $.tool.call as unknown as Call
+  const list = items(['A', 'in_progress'], ['B', 'pending'])
+
+  await callTool({ tool: APP, tool_use_id: 's1', items: list, agentId: 'agent-x' })
+  toolAnswer = { deny: 'no' }
+  await callTool({ tool: APP, tool_use_id: 'd1', items: list })
+  toolAnswer = { result: 'boom', isError: true }
+  await callTool({ tool: APP, tool_use_id: 'e1', items: list })
+  await clock.settle()
+  expect(saved(files), 'nothing saved').toBeUndefined()
+
+  toolAnswer = { result: 'ok' }
+  await callTool({ tool: APP, tool_use_id: 'o1', items: list })
+  await clock.settle()
+  toolAnswer = { result: 'boom', isError: true }
+  await callTool({ tool: APP, tool_use_id: 'e2', advance: true })
+  await clock.settle()
+  expect(saved(files), 'a failed advance leaves the list').toEqual(['A:in_progress', 'B:pending'])
+})
+
+for (const reason of ['clear', 'resume'] as const) {
+  test(`after ${reason} the earlier chat's plan and cards are gone and the new chat gets its own`, { timeoutMs: 30000 }, async ($, on) => {
+    const files: Files = {}
+    const { clock } = rig(on, files)
+    on('session.end', async () => ({ sessionId: 'sess1' }) as never)
+    on('prompt.submit', async ($, e) => ({ text: (e as { text: string }).text }) as never)
+    await $.session.start({ source: 'startup', cwd: '/home/test/work', surface: 'terminal', isInteractive: true } as never)
+    await clock.settle()
+    const callTool = $.tool.call as unknown as Call
+    await callTool({ tool: 'TaskCreate', tool_use_id: 't1', subject: 'Old task', description: 'x' })
+    await $.agent.spawn({ tool_use_id: 'spawn1', prompt: 'p', description: 'Old helper', subagentType: 'Explore', model: 'haiku' } as never)
+    await clock.settle()
+
+    await $.session.end({ reason, sessionId: 'sess1', resume: { id: 'sess1' } } as never)
+    sessionNow = 'sess2'
+    const pane = await $.ui.mount({ plugin: 'mk-progress', surface: 'terminal', component: 'Pane', requestId: 'mk-progress', props: props(60) } as never)
+    expect(await pane.find({ type: 'Text', text: /^No subagents yet$/ }), 'no old cards').toBeDefined()
+    const band = await $.ui.mount({ plugin: 'mk-progress', surface: 'terminal', component: 'AbovePrompt', props: bandProps(60) })
+    expect(await band.find({ key: 'plan-band' }), 'no old bar').toBeUndefined()
+
+    await $.prompt.submit({ text: 'next job' } as never)
+    await callTool({ tool: 'TaskCreate', tool_use_id: 't2', subject: 'New task', description: 'x' })
+    await clock.settle()
+    expect(saved(files, 'sess2'), 'the new chat has only its own task').toEqual(['New task:pending'])
+    expect(saved(files), 'the old file is left alone').toEqual(['Old task:pending'])
+  })
+}
+
+test('hidden, the model is not nudged and no ticker or poll runs', { timeoutMs: 30000 }, async ($, on) => {
+  const files: Files = { '*/.claude/mods/switches.json': '{"mk-progress:hidden": true}' }
+  const { clock, agents } = rig(on, files)
+  await $.session.start({ source: 'startup', cwd: '/home/test/work', surface: 'terminal', isInteractive: true } as never)
+  await clock.settle()
+  const callTool = $.tool.call as unknown as Call
+  for (let i = 0; i < 10; i++) expect((await callTool({ tool: 'Bash', tool_use_id: `b${i}`, command: 'ls' })).context ?? [], `call ${i + 1}: quiet`).toHaveLength(0)
+
+  await $.agent.spawn({ tool_use_id: 'spawn1', prompt: 'p', description: 'Helper', subagentType: 'Explore', model: 'haiku' } as never)
+  await clock.settle()
+  // A running poll would see this and finish the card.
+  agents[0]!.status = 'completed'
+  await clock.advance(5_000)
+  const pane = await $.ui.mount({ plugin: 'mk-progress', surface: 'terminal', component: 'Pane', requestId: 'mk-progress', props: props(60) } as never)
+  const texts = ((await pane.findAll({ type: 'Text' })) as { text: string }[]).map(t => t.text).join(' ')
+  expect(texts, 'still Running: nothing polled').toContain('Running')
+  expect(texts, 'the clock did not tick').toContain('0:00')
+})
+
+test('the bar blinks only while the main turn or a subagent works', { timeoutMs: 30000 }, async ($, on) => {
+  const { clock } = rig(on, {})
+  on('prompt.submit', async ($, e) => ({ text: (e as { text: string }).text }) as never)
+  await $.session.start({ source: 'startup', cwd: '/home/test/work', surface: 'terminal', isInteractive: true } as never)
+  await clock.settle()
+  const callTool = $.tool.call as unknown as Call
+  await $.prompt.submit({ text: 'go' } as never)
+  await callTool({ tool: 'mcp__mk-progress__plan', tool_use_id: 'p1', steps: steps4(1, true) })
+  await clock.settle()
+  const band = await $.ui.mount({ plugin: 'mk-progress', surface: 'terminal', component: 'AbovePrompt', props: bandProps(60) })
+  const bar = async () => ((await band.findAll({ type: 'Text' })) as { text: string }[]).map(t => t.text).find(t => t.includes('⬜'))!
+  /** The bar over four shimmer steps: two looks when it blinks, one when it rests. */
+  const looks = async () => {
+    const seen = new Set<string>()
+    for (let i = 0; i < 4; i++) {
+      await clock.advance(350)
+      seen.add(await bar())
+    }
+    return seen.size
+  }
+  const done = () => $.turn.complete({ reason: 'answer', answer: '', isAborted: false, durationMs: 1 } as never)
+
+  expect(await looks(), 'main turn running').toBe(2)
+  const full = await bar()
+  await done()
+  await clock.settle()
+  expect(await looks(), 'idle').toBe(1)
+  expect((await bar()).length, 'rests with the tip shown').toBe(full.length)
+  expect([...(await bar())].filter(c => c === '🟪'), 'a quarter done: three cells').toHaveLength(3)
+
+  await $.agent.spawn({ tool_use_id: 'spawn1', prompt: 'p', description: 'Helper', subagentType: 'Explore', model: 'haiku' } as never)
+  await clock.settle()
+  expect(await looks(), 'a subagent still works').toBe(2)
+  await $.turn.complete({ reason: 'answer', answer: '', isAborted: false, durationMs: 1, agentId: 'agent-a1' } as never)
+  await clock.settle()
+  expect(await looks(), 'all quiet again').toBe(1)
+  await $.prompt.submit({ text: 'more' } as never)
+  expect(await looks(), 'a new prompt wakes it').toBe(2)
+})
+
+test('task calls made together all land in the plan', { timeoutMs: 30000 }, async ($, on) => {
+  const files: Files = {}
+  const { clock } = rig(on, files)
+  await $.session.start({ source: 'startup', cwd: '/home/test/work', surface: 'desktop', isInteractive: true } as never)
+  await clock.settle()
+  const callTool = $.tool.call as unknown as Call
+  await Promise.all([1, 2, 3].map(i => callTool({ tool: 'TaskCreate', tool_use_id: `c${i}`, subject: `Task ${i}`, description: 'x' })))
+  await clock.settle()
+  expect(saved(files)?.sort()).toEqual(['Task 1:pending', 'Task 2:pending', 'Task 3:pending'])
+})
+
+test('a spawn racing the agent first tool call makes one card', { timeoutMs: 30000 }, async ($, on) => {
+  const { clock } = rig(on, {})
+  await $.session.start({ source: 'startup', cwd: '/home/test/work', surface: 'terminal', isInteractive: true } as never)
+  await clock.settle()
+  const callTool = $.tool.call as unknown as Call
+  await Promise.all([
+    $.agent.spawn({ tool_use_id: 'spawn1', prompt: 'p', description: 'Helper', subagentType: 'Explore', model: 'haiku' } as never),
+    callTool({ tool: 'Read', tool_use_id: 'r1', file_path: '/x', agentId: 'agent-a1' }),
+  ])
+  await clock.settle()
+  const pane = await $.ui.mount({ plugin: 'mk-progress', surface: 'terminal', component: 'Pane', requestId: 'mk-progress', props: props(60) } as never)
+  expect(await pane.find({ type: 'Text', text: /^1 subagent in this chat$/ })).toBeDefined()
 })

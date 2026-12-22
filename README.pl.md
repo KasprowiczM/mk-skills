@@ -9,10 +9,10 @@ Antigravity i Cursor. Jedno repozytorium, jeden instalator.
 
 | Skill | Co robi | Wywołanie |
 |---|---|---|
-| [`mk-boss`](skills/mk-boss/SKILL.md) | Tryb orkiestry: model sesji jest „szefem”, który planuje i zleca pracę tańszym modelom subagentów (drabinka modeli), a potem wyrywkowo sprawdza wyniki. Może też w określonych momentach zapytać mocniejszy model (doradca lub ekspert). Cel: ta sama jakość przy niższym koszcie. Działa tylko na Twoją wyraźną prośbę. | `/mk-boss:mk-boss` (wtyczka), `/mk-boss` lub `$mk-boss` (`install.sh`) |
+| [`mk-boss`](skills/mk-boss/SKILL.md) | Tryb orkiestry: model sesji jest „szefem”, który planuje i zleca pracę tańszym modelom subagentów (drabinka modeli; drobne rzeczy robi sam), a potem wyrywkowo sprawdza wyniki. Może też w określonych momentach zapytać mocniejszy model (doradca lub ekspert). Cel: ta sama jakość przy niższym koszcie. Działa tylko na Twoją wyraźną prośbę. | `/mk-boss:mk-boss` (wtyczka), `/mk-boss` lub `$mk-boss` (`install.sh`) |
 | [`mk-prompt`](skills/mk-prompt/SKILL.md) | Zamienia chaotyczny lub podyktowany tekst w jeden krótki, uporządkowany prompt do przejrzenia przed wysłaniem. Także Quick Action w macOS i skrypt powłoki. Dodaje sekcję „Tryb pracy” i dobiera pasujące skille z zainstalowanych. W czacie najpierw zadaje do trzech krótkich pytań o realne luki, potem uzupełnia prompt o to, co dopiszesz. | `/mk-prompt:mk-prompt` (wtyczka), `/mk-prompt` lub `$mk-prompt` (`install.sh`) |
 
-Wtyczki ze skilli nie mają wersji: każdy push na `main` to aktualizacja. Wydanie repozytorium to 0.7.1 (zobacz [CHANGELOG.md](CHANGELOG.md)). Dodanie skilla to jeden nowy folder w `skills/` i jeden wiersz w tabeli.
+Wtyczki ze skilli nie mają wersji: każdy push na `main` to aktualizacja. Wydanie repozytorium to 0.8.0 (zobacz [CHANGELOG.md](CHANGELOG.md)). Dodanie skilla to jeden nowy folder w `skills/` i jeden wiersz w tabeli.
 
 ## Mody
 
@@ -20,7 +20,7 @@ Mody to wtyczki Claude Code zmieniające interfejs samego Claude. Wymagają wers
 
 | Mod | Co robi | Wersja |
 |---|---|---|
-| [`mk-progress`](plugins/mk-progress/README.md) | Mod do Claude Code: boczny panel z kartami subagentów na żywo (krab Clawd w kolorze modelu, kroki, czas, tokeny, koszt) i fioletowy pasek postępu zadań nad promptem. | 0.9.6 |
+| [`mk-progress`](plugins/mk-progress/README.md) | Mod do Claude Code: boczny panel z kartami subagentów na żywo (krab Clawd w kolorze modelu, kroki, czas, tokeny, koszt) i fioletowy pasek postępu zadań nad promptem. | 0.10.0 |
 
 ## Claude Code: wtyczki
 
@@ -86,16 +86,18 @@ Po instalacji uruchom nową sesję.
 
 | Agent | Folder skilli użytkownika | Źródło | Wywołanie | `mk-boss`: delegowanie w dół | `mk-boss`: konsultacja w górę |
 |---|---|---|---|---|---|
-| Claude Code | `~/.claude/skills` | potwierdzone ([docs](https://code.claude.com/docs/en/skills)) | `/mk-boss` (`/mk-boss:mk-boss` to forma wtyczki) | przetestowane | przetestowane (narzędzie advisor i `Agent` z mocniejszym modelem; doradca Fable i zakładka Code w aplikacji nieprzetestowane) |
-| Codex | `~/.agents/skills` | potwierdzone ([docs](https://learn.chatgpt.com/docs/build-skills)) | `$mk-boss` lub `/skills` (CLI/IDE), `@` w ChatGPT | przetestowane | częściowo (zapasowe `codex exec` potwierdzone; model wywołania `spawn_agent` nieudowodniony) |
-| Antigravity | `~/.gemini/config/skills` | potwierdzone ([docs](https://antigravity.google/docs/skills)) | `/mk-boss` (aplikacja i CLI), lub nazwa w wiadomości | przetestowane dla pomocnika flash (CLI) | częściowo (jednorazowe `agy --model ...` potwierdzone; pomocnik `pro` nie był mocniejszym modelem na testowanym koncie) |
-| Cursor | `~/.cursor/skills` | potwierdzone ([docs](https://cursor.com/docs/skills)) | wpisz `/` w czacie Agenta i wybierz | nieprzetestowane | częściowo (`model` w Task przyjęty w `cursor-agent`; pomocnik po nazwie tam odrzucony; IDE nieprzetestowane) |
+| Claude Code | `~/.claude/skills` | potwierdzone ([docs](https://code.claude.com/docs/en/skills)) | `/mk-boss` (`/mk-boss:mk-boss` to forma wtyczki) | przetestowane | przetestowane (`Agent` z mocniejszym modelem; Fable i zakładka Code w aplikacji nieprzetestowane) |
+| Codex | `~/.agents/skills` | potwierdzone ([docs](https://learn.chatgpt.com/docs/build-skills)) | `$mk-boss` lub `/skills` (CLI/IDE), `@` w ChatGPT | przetestowane | przetestowane (`spawn_agent` i zapasowe `codex exec`; aplikacja nieprzetestowana) |
+| Antigravity | `~/.gemini/config/skills` | potwierdzone ([docs](https://antigravity.google/docs/skills)) | `/mk-boss` (aplikacja i CLI), lub nazwa w wiadomości | przetestowane dla pomocnika flash (CLI) | przetestowane jednorazowym `agy --model ...` (CLI); pomocnik `pro` to druga opinia, nie mocniejszy model |
+| Cursor | `~/.cursor/skills` | potwierdzone ([docs](https://cursor.com/docs/skills)) | wpisz `/` w czacie Agenta i wybierz | częściowo (`model` w Task potwierdzony w `cursor-agent`; bez próby od wyższego szefa; IDE nieprzetestowane) | przetestowane w `cursor-agent` (`model` w Task i pomocnik doradca po nazwie; Fable i IDE nieprzetestowane) |
 
 `mk-boss` nigdy nie startuje sam: tylko na Twoją prośbę (zobacz Użycie). `mk-prompt` może też załadować się, gdy wiadomość pasuje do jego opisu.
 
-Wyniki testów z 2026-11-19 (Claude Code 2.1.328, codex-cli 0.170.0, agy 1.5.12,
-cursor-agent 2026.11.19) są zapisane w `ladders.toml` i w przewodnikach w
-`skills/mk-boss/harness/` (po angielsku).
+Wyniki testów pochodzą z 2026-12-22 (Claude Code 2.1.355, codex-cli 0.179.0,
+agy 1.6.2, cursor-agent 2.0.25; bez interfejsu, z promptami tylko do odczytu) i
+są zapisane w [`EVIDENCE.md`](skills/mk-boss/EVIDENCE.md) (po angielsku).
+Próby z pomocnikami w Antigravity i Cursorze użyły definicji z tym samym modelem
+i ustawieniami, ale pod innymi nazwami.
 
 Ścieżki sprawdzono w oficjalnej dokumentacji 2026-11-19. Dokumentacja się
 zmienia; jeśli ścieżka przestanie działać, zgłoś issue. Uwagi:
@@ -123,29 +125,30 @@ Działa tylko na wyraźną prośbę: „mk-boss”, „boss mode”, „orchestr
 - „mk-boss, boss mode: zleć to subagentom i sprawdź wyniki.”
 - „Jesteś szefem, deleguj implementację, trzymaj koszt nisko.”
 
-Przy pierwszym użyciu skill czyta `ladders.toml`, znajduje szczebel Twojego
-modelu i deleguje tylko do tańszych szczebli. Drabinki są przykładowe:
-sprawdź je względem własnej listy modeli i edytuj (sekcja 11 w
-[`SKILL.md`](skills/mk-boss/SKILL.md), po angielsku).
+Na starcie skill czyta jeszcze jeden plik, przewodnik Twojego agenta
+(`skills/mk-boss/harness/<nazwa>.md`): drabinkę modeli, dokładne wywołania i
+pułapki. Deleguje tylko do tańszych szczebli. Stan drabinek na 2026-12-22:
+Claude (Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5), GPT (6.3 Astra, 6.2 Sol,
+6.1 Terra, 6 Luna), Gemini (Carbon nad Neon, niżej Helium), a w Cursorze Grok 4.7
+nad Composer 2.5 z doradcą Opus 5.6, obok szczebli Claude. Porównaj je z własną
+listą modeli; jak je zmienić, opisuje rozdział "Updating a ladder" w
+[`EVIDENCE.md`](skills/mk-boss/EVIDENCE.md) (po angielsku).
+
+To, co powiesz w rozmowie, ma pierwszeństwo przed Twoimi stałymi instrukcjami
+(`AGENTS.md`, `CLAUDE.md` albo sekcja "Local settings" na końcu skilla), a one
+przed samym skillem.
 
 #### Konsultacja z mocniejszym modelem (w górę)
 
-Praca idzie tylko w dół drabinki; pytania mogą iść w górę. W określonych
-momentach szef pyta najbliższy model nad sobą: o jedną odpowiedź **doradcy**
-(kilkaset słów, bez narzędzi) albo o jeden **ekspercki** przegląd tylko do
-odczytu (do 40 linii), zachowuje zadanie i sprawdza wynik jak każdą pracę.
-Momenty: przed zapisem na produkcji lub krokiem nie do cofnięcia; plan
-migracji, danych lub bezpieczeństwa; ta sama usterka po dwóch własnych próbach;
-kosztowna do odwrócenia decyzja projektowa; subagent, który nie przeszedł
-jedynej poprawki; jedna krytyka całości po wieloetapowym zadaniu. Budżet: trzy
-wywołania w górę na etap, w tym jeden ekspert. Szczebel z `consent = true` w
-`ladders.toml` wymaga Twojej zgody przed pierwszym wywołaniem. Powiedz „doradca”,
-"advisor" albo „zapytaj mocniejszy model”, żeby poprosić o to wprost.
-
-W Claude Code możesz włączyć wbudowanego doradcę: `/advisor opus`, ustawienie
-`advisorModel` albo `claude --advisor opus`. Bez niego skill używa narzędzia
-`Agent` z następnym modelem w górę, więc działa tak i tak. Inni agenci używają
-mechanizmów z `ladders.toml` (`[<agent>.up]`).
+Praca idzie tylko w dół drabinki; pytania mogą iść w górę: jedna odpowiedź
+**doradcy** albo jeden **ekspercki** przegląd tylko do odczytu od najbliższego
+modelu wyżej, w określonych momentach (na przykład przed zapisem na produkcji
+albo gdy ta sama usterka wraca po dwóch próbach), z budżetem trzech wywołań na
+etap. Pełna lista momentów jest w [`SKILL.md`](skills/mk-boss/SKILL.md).
+Szczebel oznaczony "consent" wymaga Twojej zgody przed pierwszym wywołaniem.
+Powiedz „doradca”, "advisor" albo „zapytaj mocniejszy model”, żeby poprosić o to
+wprost. W Claude Code jest to wywołanie `Agent` z następnym modelem w górę;
+wbudowany doradca jest przestarzały i zostanie wyłączony 2027-01-05.
 
 ### mk-prompt
 
@@ -161,7 +164,7 @@ Tryb pracy i dobór skilli: gdy agent widzi zainstalowane skille (albo skrypt je
 znajdzie, patrz niżej), prompt może wskazać pasujące skille w „Narzędzia i
 zasoby”, wymienić do czterech specjalistów w „Rola”, a przy zadaniu
 wieloetapowym dodać sekcję „Tryb pracy”, np. z poleceniem pracy w trybie
-orkiestry `mk-boss`. Skrypt buduje listę ze zmiennej
+orkiestry `mk-boss`. Skill orkiestry albo wyszukiwania skilli jest wymieniany tylko w tej sekcji. Skrypt buduje listę ze zmiennej
 `PROMPT_MASTER_SKILLS_DIR` albo domyślnie z folderu skilli, w którym jest
 zainstalowany ten skill (do 60 skilli, po 160 znaków); folder jest używany tylko wtedy, gdy zawiera także inne skille niż `mk-prompt`. Gdy `mk-prompt` jest zainstalowany jako wtyczka, ustaw `PROMPT_MASTER_SKILLS_DIR` na folder ze skillami, bo folder wtyczki zawiera tylko ten jeden skill. Znane ograniczenie: bez
 listy skilli sekcja „Tryb pracy” bywa pominięta; prompt i tak przeglądasz przed
@@ -272,7 +275,7 @@ Usuwane jest tylko to, co zapisał `install.sh`.
 - **„skip ... (exists)”.** Cel już istnieje; użyj `--force`, aby zastąpić.
 - **Subagent użył modelu szefa i nic nie zaoszczędził.** Agent zignorował wybór
   modelu albo drabinka wskazuje model, którego nie masz na koncie. Porównaj
-  `ladders.toml` z własną listą modeli.
+  `skills/mk-boss/harness/<nazwa>.md` z własną listą modeli.
 - **Nie znajduje pomocników w Antigravity/Cursorze.** Sprawdź, czy pliki są w
   `~/.gemini/config/agents/` / `~/.cursor/agents/`.
 - **Czy to bezpieczne?** Skrypty piszą tylko do folderów powyżej i

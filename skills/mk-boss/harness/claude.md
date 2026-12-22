@@ -1,104 +1,72 @@
-# Boss mode (orkiestra) in Claude Code and Claude Desktop (Code tab)
+# Boss mode in Claude Code (CLI and desktop Code tab)
 
-Written against the `Agent` tool schema; the upward part was tested on
-2026-11-19 with Claude Code 2.1.328 in print mode and checked against
-code.claude.com/docs/en/advisor and /sub-agents. Tool parameters change between
-versions: if a call fails, read the error and the current tool schema. Cowork
-and cloud sessions do not read the personal skills folder, so the skill is not
-available there.
+Ladder checked 2026-12-22 with Claude Code 2.1.355. Tool parameters change: if
+a call fails, read the error and the current tool schema.
 
-## How to delegate
+## Ladder
 
-- Tool: `Agent`. Set `model` to `opus`, `sonnet` or `haiku` (only rungs below
-  your own for work) and `effort` to `low`, `medium` or `high`. Choose both per
-  task.
-- `subagent_type`: `general-purpose` for work that edits or runs things,
-  `Explore` for read-only searches across many files.
-- Subagents run in the background and report when they finish. Send independent
-  assignments in one message so they run in parallel. At most 4 at once.
-- Follow-up: `SendMessage` to the same agent, addressed by the ID from its
-  start result.
+| Rung | Models | `model` value | List price, USD per M tokens in/out | Notes |
+|---|---|---|---|---|
+| 1 | Fable 5.2 | `fable` | 8 / 40 | judgement; **consent** before an upward call (can bill usage credits) |
+| 2 | Opus 5.6, 5.5 | `opus` | 4 / 20 | judgement |
+| 3 | Sonnet 5.6, 5.5 | `sonnet` | 2 / 10 | execution; judgement only at effort `high` |
+| 4 | Haiku 5.5 | `haiku` | 0.10 / 0.50; 0.50 / 2.50 for prompts over 100k tokens | **chores rung**, no judgement |
 
-## The boss's role here
-
-1. Model: always pass the Agent tool's `model`. When it is omitted the
-   subagent inherits the boss's model and saves nothing. Never use
-   `subagent_type: "fork"`: a fork always runs on the boss's model and ignores
-   `model`.
-2. Orientation and searches: `subagent_type: "Explore"`, `model: "haiku"`,
-   `effort: "low"`, report of at most 40 lines.
-3. Chores (only when the user asked for them: commit, push, pull, PR, changelog, lint): one bundled
-   assignment to `general-purpose`, `haiku`, `low`.
-4. Writers: by default a subagent leaves its changes in the working tree and
-   reports the changed files; it commits or pushes only when the user asked or
-   the repository's instructions say so, and then reports the SHA. Parallel writers that might touch the same files get
-   `isolation: "worktree"`.
-5. Corrections: a rejected result goes back with `SendMessage` to the same
-   agent. After one failed correction, give the task to one rung higher if a
-   higher rung exists below the boss; if none does, consult upward (trigger 5
-   of section 3 of the skill). The boss never takes the task over, except
-   execution under the exception in section 2 (Sonnet over Haiku).
-6. Effort: set per call through `effort`.
-
-## Known pitfalls
-
-- Do not set the `name` parameter; if a call with `name` fails, omit it.
-- Subagents have refused to write report files such as `findings-*.md`. Ask
-  them to return the text and save it yourself if it must be kept.
-- Subagents refuse production database writes and deploys on consent passed as
-  a quotation, and the permission guard has also blocked their production
-  reads. See section 6 of the skill: the boss does those.
-- Start agents only on an explicit request from the user in the conversation
-  (for example "orkiestra" or "delegate to cheaper models"). Loading this
-  skill is not such a request. Without one, work alone and offer orchestration
-  in one line. If your instructions forbid agents, work alone.
-- Never read a background agent's transcript file. Wait for its report.
-
-## Upward
-
-Section 3 of the skill says when. Two mechanisms; the user's setting decides
-which one you use. The skill never edits settings.
-
-1. **Built-in advisor tool** (experimental). The user turns it on with
-   `/advisor <model>` (also in `-p`, the desktop app and Remote Control), the
-   setting `advisorModel`, or `claude --advisor <model>` (not shown in
-   `--help`). The advisor receives the whole conversation and the model decides
-   when to consult it. The advisor must rank at or above the main model: Sonnet
-   5.5 accepts Fable or Opus 5 and later; Opus 5 or 5.5 accepts Fable or Opus
-   5 and later; Fable 5.2 accepts Fable 5.2 only. A Fable advisor may bill
-   usage credits (one-time consent). It needs the Anthropic API (or the
-   Claude Platform on AWS or Claude Models on Google Cloud). When the advisor
-   is on, say "consult the advisor" at the trigger points. When it is not, tell
-   the user once, in one line, that `/advisor opus` would make this cheaper,
-   and use mechanism 2.
-2. **Agent tool with a stronger model.** `Agent` with `model` set to the next
-   rung up, `effort: "high"`, `subagent_type: "general-purpose"` (or `Explore`
-   for a read-only look), never `fork`. The subagent sees only the prompt, so
-   the question must carry the context (what you tried, in numbers, the
-   options, the form of answer). An Expert call says "read-only" and "report at
-   most 40 lines"; an Advisor call says "answer in a few hundred words, no
-   tools". Fable needs the user's yes first.
-
-Tested 2026-11-19 (Claude Code 2.1.328, print mode, read-only prompts):
-- `claude -p --model sonnet --advisor opus --output-format json` was accepted
-  and `modelUsage` listed `claude-opus-5-5` (about 72k input, 923 output
-  tokens): confirmed, the advisor reads the whole conversation, so it costs
-  more the longer the session is.
-- A Sonnet session calling `Agent` with `model: "opus"` ran: `modelUsage`
-  listed `claude-opus-5-5` (about 60k tokens in, 136 out) and
-  `subagent_stats.spawned` was 1: confirmed. A subagent has a large fixed
-  start-up context here, so ask only when the trigger applies.
-- Not tested: a Fable advisor (consent), the desktop Code tab, `/advisor` in
-  the desktop app.
-
-## Ladder in practice
-
-| Boss | May delegate work to | Consult upward (next rung first) |
+| Boss | Delegate to | Consult |
 |---|---|---|
-| Fable / Mythos | `opus` (judgement), `sonnet` (execution, `medium`), `haiku` (mechanical work and chores, `low`) | nobody; section 3 does not apply |
-| Opus | `sonnet` (judgement at `high`, execution at `medium`), `haiku` (mechanical work and chores, `low`) | `fable` (user's yes first; built-in advisor: Fable) |
-| Sonnet | `haiku` (mechanical work and chores, `low`); the boss does the remaining execution | `opus`, then `fable` (user's yes first) |
-| Haiku | nobody; work alone | `sonnet`, then `opus`, then `fable` (user's yes first) |
+| Fable | `opus` judgement, `sonnet` execution, `haiku` mechanical and chores | nobody |
+| Opus | `sonnet` judgement (`high`) and execution (`medium`), `haiku` mechanical and chores | `fable` (consent) |
+| Sonnet | `haiku` mechanical, chores, small fully specified execution; the rest yourself | `opus`, then `fable` (consent) |
+| Haiku | nobody | `sonnet`, then `opus`, then `fable` (consent) |
 
-Mythos is for approved organisations and is never a delegation or consultation
-target.
+Mythos is for approved organisations and is never a target. Limit: 4 subagents
+at once.
+
+What that means for cost: Haiku is about 40 times cheaper than Opus (8 times once
+its context passes 100k tokens, so split very large reads), and two calls are
+already worth delegating. At effort `low` Haiku more often stops early or skips a
+check: use `medium` for anything that edits or verifies. Sonnet is only half the price of Opus and a
+subagent starts with a large fixed context (about 40k tokens measured), so give
+Sonnet whole pieces of work, not single steps.
+
+## Delegate
+
+`Agent` with `model`, `effort` (`low`, `medium`, `high`), `subagent_type` and a
+self-contained `prompt`.
+
+- `subagent_type`: `Explore` for read-only searches and orientation,
+  `general-purpose` for work that edits or runs things. Never `fork`: a fork runs
+  on the boss's model and ignores `model`.
+- Always pass `model`; without it the subagent inherits the boss's.
+- Independent assignments go out in one message and run in parallel in the
+  background; each reports when it ends.
+- Parallel writers that might touch the same files: `isolation: "worktree"`.
+- Corrections and follow-ups: `SendMessage` to the agent's ID.
+- `model` takes an alias, not a full ID. According to the documentation `opus`
+  and `sonnet` run 5.6 from 2.1.354 on; older versions run 5.5. An alias of your own family runs your exact
+  version. Name a version in a report only if you saw it in `modelUsage`.
+
+## Consult upward
+
+The same `Agent` call with the next rung up, `effort: "high"`, never `fork`. The
+subagent sees only the prompt, so the question carries the context. Advisor:
+"answer in a few hundred words, no tools". Expert: "read-only, report at most 40
+lines".
+
+The built-in advisor (`/advisor`, `advisorModel`, `--advisor`) is deprecated and
+is switched off on 2027-01-05. Use it only if the user already turned it on; do
+not suggest it.
+
+## Pitfalls
+
+- Start agents only when the user or their standing instructions asked for
+  orchestrator mode. If the session forbids agents, work alone.
+- Leave the `name` parameter out; calls with it have failed in some versions.
+- Never read a background agent's transcript file; wait for its report.
+- Permission guards can also block a subagent's production reads; do those
+  yourself.
+- Do not ask a subagent to write out its reasoning; Haiku may refuse. Ask for
+  the result and the evidence.
+- Subagents may refuse to write report files. Ask for the text and save it
+  yourself if it must be kept.
+- Cowork and cloud sessions do not read the personal skills folder.

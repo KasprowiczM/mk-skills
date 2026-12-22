@@ -2,23 +2,20 @@
 
 Details that would make the README too long. For paths, invocation and the
 test status of `mk-boss` per harness see the table in
-[README.md](../README.md). Test results were recorded on 2026-11-19 (Claude Code
-2.1.328, codex-cli 0.170.0, agy 1.5.12, cursor-agent 2026.11.19); the full
-facts, including what failed and the workaround, are in
-`skills/mk-boss/ladders.toml` (`[<harness>.up].tested`) and in
-`skills/mk-boss/harness/<name>.md`.
+[README.md](../README.md). Test results were recorded on 2026-12-22 (Claude Code
+2.1.355, codex-cli 0.179.0, agy 1.6.2, cursor-agent 2.0.25). Ladders, calls and
+pitfalls are in `skills/mk-boss/harness/<name>.md`; what was and was not tested
+is in [`EVIDENCE.md`](../skills/mk-boss/EVIDENCE.md).
 
 ## Claude Code (CLI and desktop Code tab)
 
 - Skills: `~/.claude/skills/<name>/SKILL.md`. Not read by Cowork or cloud
   sessions (per the docs). Start a new session after installing.
-- Delegation down: tested (`Agent` tool with `model` and `effort`).
-- Consultation up: tested. Two mechanisms: the built-in advisor (enable with
-  `/advisor opus`, the setting `advisorModel`, or `claude --advisor opus`; the
-  advisor must rank at or above the main model; it receives the whole
-  conversation) or the `Agent` tool with the next model up. The skill works
-  without the advisor. A Fable advisor can bill usage credits and needs your yes.
-  Not tested: Fable advisor, desktop Code tab, `/advisor` in the desktop app.
+- Delegation down: tested (`Agent` tool with `model`; `effort` sets the level).
+- Consultation up: tested with `Agent` and the next model up. The built-in
+  advisor is deprecated and is switched off on 2027-01-05; do not turn it on.
+  A Fable call can bill usage credits and needs your yes.
+  Not tested: upward call to Fable, desktop Code tab.
 
 ## Codex (CLI and ChatGPT/Codex desktop)
 
@@ -26,11 +23,9 @@ facts, including what failed and the workaround, are in
   or `@` (ChatGPT), or let Codex pick it by description.
 - Delegation down: tested. The skill delegates with `spawn_agent`, choosing the
   model per call; no helper file is needed.
-- Consultation up: partly tested. `codex exec -m <stronger id> -c
-  model_reasoning_effort=high -s read-only --ephemeral "<question>"` is
-  confirmed; a `spawn_agent` call naming a stronger model ran but the model that
-  answered is unproven (no per-subagent usage in `--json`). Desktop app and
-  `fork_turns: "all"` untested.
+- Consultation up: tested. `spawn_agent` naming a stronger model ran on that
+  model (with `fork_turns: "none"`; the session logs record it), and the
+  `codex exec` fallback answered. Desktop app untested.
 
 ## Antigravity (IDE and `agy`)
 
@@ -40,17 +35,16 @@ facts, including what failed and the workaround, are in
 - Antigravity chooses a subagent's model from an agent definition
   (`model: inherit|flash|pro`), not from the call. `mk-boss` therefore ships
   `helpers/antigravity/mk-boss-flash.md` (delegation down) and
-  `helpers/antigravity/mk-boss-pro.md` (consultation up). Subagent
+  `helpers/antigravity/mk-boss-pro.md` (a read-only second opinion, not a
+  stronger model). Subagent
   definitions live in `~/.gemini/config/agents/`, outside the skill folder, so
   `install.sh` copies (or links) the files there. Manual step without the
   installer: `cp skills/mk-boss/helpers/antigravity/*.md ~/.gemini/config/agents/`
-- Delegation down: tested for the flash helper in the CLI. On the tested account
-  `flash` resolved to Hydrogen at high effort.
-- Consultation up: partly tested. On the tested account `pro` resolved to
-  Hydrogen at a higher effort, not to a stronger model: check what it resolves
-  to on yours (the subagent transcript records the model). A one-shot
-  `agy --model <stronger id> --mode plan -p="<question>"` was confirmed. IDE
-  untested.
+- Delegation down: tested for the flash helper in the CLI. In tests `flash` ran
+  as Hydrogen at high effort, `pro` as Helium at xhigh.
+- Consultation up: goes through a one-shot
+  `agy --model <stronger id> --mode plan -p="<question>"`, tested in the CLI.
+  Model lists differ by account. IDE and Orchestrator models untested.
 
 ## Cursor (IDE and `cursor-agent`)
 
@@ -61,15 +55,17 @@ facts, including what failed and the workaround, are in
   `helpers/cursor/mk-boss-composer.md` and
   `helpers/cursor/mk-boss-advisor.md` there. Manual step without the
   installer: `cp skills/mk-boss/helpers/cursor/*.md ~/.cursor/agents/`
-- Delegation down: untested.
-- Consultation up: partly tested. In `cursor-agent` the Task tool's `model`
-  accepts only a short list of slugs (for example `claude-opus-5-5-medium`, not
-  `-high`); the custom helper could not be invoked by name there. IDE untested.
+- Since December 2026 `cursor-agent` can be the same program as `grok` (Grok
+  Build).
+- Delegation down: partly tested. Task `model` was accepted in `cursor-agent`
+  from a Composer boss; no run from a higher boss.
+- Consultation up: tested in `cursor-agent` (Task `model` with the effort in the
+  slug, and an advisor helper by name). IDE and Fable untested.
 
 ## Editing the model ladders
 
-See section 11 of `skills/mk-boss/SKILL.md`. In short: list your models
-(`codex debug models`, `cursor-agent models`, `agy models`, `/model`), edit
-`skills/mk-boss/ladders.toml` (and the `model:` line of the helper
-definitions), then reinstall with `--force`. With `--link` the installed skill
-is your checkout, so edits apply immediately.
+Follow "Updating a ladder" in
+[`EVIDENCE.md`](../skills/mk-boss/EVIDENCE.md): list your models, edit the two
+tables in `skills/mk-boss/harness/<name>.md` (and the `model:` line of a helper
+definition), then reinstall with `--force`. With `--link` the installed skill is
+your checkout, so edits apply immediately.
