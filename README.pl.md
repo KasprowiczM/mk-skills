@@ -12,7 +12,7 @@ Antigravity i Cursor. Jedno repozytorium, jeden instalator.
 | [`mk-boss`](skills/mk-boss/SKILL.md) | Tryb orkiestry: model sesji jest „szefem”, który planuje i zleca pracę tańszym modelom subagentów (drabinka modeli; drobne rzeczy robi sam), a potem wyrywkowo sprawdza wyniki. Może też w określonych momentach zapytać mocniejszy model (doradca lub ekspert). Cel: ta sama jakość przy niższym koszcie. Działa tylko na Twoją wyraźną prośbę. | `/mk-boss:mk-boss` (wtyczka), `/mk-boss` lub `$mk-boss` (`install.sh`) |
 | [`mk-prompt`](skills/mk-prompt/SKILL.md) | Zamienia chaotyczny lub podyktowany tekst w jeden krótki, uporządkowany prompt do przejrzenia przed wysłaniem. Także Quick Action w macOS i skrypt powłoki. Dodaje sekcję „Tryb pracy” i dobiera pasujące skille z zainstalowanych. W czacie najpierw zadaje do trzech krótkich pytań o realne luki, potem uzupełnia prompt o to, co dopiszesz. | `/mk-prompt:mk-prompt` (wtyczka), `/mk-prompt` lub `$mk-prompt` (`install.sh`) |
 
-Wtyczki ze skilli nie mają wersji: każdy push na `main` to aktualizacja. Wydanie repozytorium to 0.8.0 (zobacz [CHANGELOG.md](CHANGELOG.md)). Dodanie skilla to jeden nowy folder w `skills/` i jeden wiersz w tabeli.
+Wtyczki ze skilli nie mają wersji: każdy push na `main` to aktualizacja. Wydanie repozytorium to 0.8.1 (zobacz [CHANGELOG.md](CHANGELOG.md)). Dodanie skilla to jeden nowy folder w `skills/` i jeden wiersz w tabeli.
 
 ## Mody
 
@@ -96,8 +96,7 @@ Po instalacji uruchom nową sesję.
 Wyniki testów pochodzą z 2026-12-22 (Claude Code 2.1.355, codex-cli 0.179.0,
 agy 1.6.2, cursor-agent 2.0.25; bez interfejsu, z promptami tylko do odczytu) i
 są zapisane w [`EVIDENCE.md`](skills/mk-boss/EVIDENCE.md) (po angielsku).
-Próby z pomocnikami w Antigravity i Cursorze użyły definicji z tym samym modelem
-i ustawieniami, ale pod innymi nazwami.
+Tam też zapisano, którzy pomocnicy zostali uruchomieni pod obecnymi nazwami.
 
 Ścieżki sprawdzono w oficjalnej dokumentacji 2026-11-19. Dokumentacja się
 zmienia; jeśli ścieżka przestanie działać, zgłoś issue. Uwagi:

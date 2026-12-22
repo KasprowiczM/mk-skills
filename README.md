@@ -12,7 +12,7 @@ Antigravity and Cursor. One repository, one installer.
 | [`mk-boss`](skills/mk-boss/SKILL.md) | Orchestrator mode: the session's model is the "boss" that plans and delegates work down a ladder of cheaper subagent models (small jobs it does itself), then spot-checks the results. It can also consult a stronger model upward (advisor or expert) at defined points. The goal: the same quality at a lower cost. Runs only when you ask for it explicitly. | `/mk-boss:mk-boss` (plugin), `/mk-boss` or `$mk-boss` (`install.sh`) |
 | [`mk-prompt`](skills/mk-prompt/SKILL.md) | Turns rambling or dictated text into one short, well-structured prompt to review before sending. Also a macOS Quick Action and a shell script. Adds a Working mode section and picks fitting skills from your installed skills. In chat it first asks up to three short clarifying questions about real gaps, then refines the prompt as you add notes. | `/mk-prompt:mk-prompt` (plugin), `/mk-prompt` or `$mk-prompt` (`install.sh`) |
 
-Skill plugins carry no version: every push to `main` is an update. The repository release is 0.8.0 (see [CHANGELOG.md](CHANGELOG.md)). Adding a skill later is one new folder under `skills/` plus one row above.
+Skill plugins carry no version: every push to `main` is an update. The repository release is 0.8.1 (see [CHANGELOG.md](CHANGELOG.md)). Adding a skill later is one new folder under `skills/` plus one row above.
 
 ## Mods
 
@@ -94,8 +94,8 @@ did and records it in `~/.mk-skills/manifest`. Start a new session afterwards.
 
 Test results are from 2026-12-22 (Claude Code 2.1.355, codex-cli 0.179.0, agy
 1.6.2, cursor-agent 2.0.25; headless, read-only prompts) and are recorded in
-[`EVIDENCE.md`](skills/mk-boss/EVIDENCE.md). The Antigravity and Cursor helper
-runs used definitions with the same model and settings under other names.
+[`EVIDENCE.md`](skills/mk-boss/EVIDENCE.md). Which helpers ran
+under their present names is noted there.
 
 Paths were checked against the official documentation on 2026-11-19. Docs change;
 if a path stops working, open an issue. Notes:

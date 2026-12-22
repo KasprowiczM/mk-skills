@@ -65,8 +65,11 @@ agy --model gemini-4-neon-high --mode plan --output-format json -p="<question>"
 
 - Helpers use the same quota as the boss. One that runs out ends with `Error:` in
   `/agents`, not with a report. `/swarm` is quota-heavy; do not use it here.
-- A misspelled name in a definition's `tools` list can hang the subagent, which
-  is why the helpers leave `tools` out.
+- A definition without `tools` gets only a small read-only set and can neither
+  edit nor run commands. The helpers therefore list their tools; a misspelled
+  name in that list can hang the subagent.
+- In headless runs start the boss with `--mode auto`, or the helper's commands
+  may be refused.
 - Helpers inherit the boss's permissions; in headless `-p` runs their questions
   are skipped.
 - The built-in "Orchestrator" models pair a planner with their own executor. In

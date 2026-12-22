@@ -4,6 +4,7 @@ description: Helper on the Flash tier for the mk-boss skill. Carries out one sel
 subagent: true
 mainAgent: false
 model: flash
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]
 ---
 
 # System Prompt

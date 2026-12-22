@@ -13,9 +13,12 @@ with read-only prompts.
 | agy 1.6.2 | `invoke_subagent` with the flash and pro helpers from Helium, Neon and Carbon bosses, on two accounts: `flash` ran as `gemini-4-hydrogen-tiered-high`, `pro` as `gemini-helium-tiered-xhigh` (subagent transcript, field `"model"`). One-shot questions to `gemini-4-neon-high`, `gemini-4-carbon-high`, `gemini-4-carbon-medium` answered in 22 to 28 s, about 20k tokens each; `claude-opus-5-5-high` answered too | IDE, Orchestrator models |
 | cursor-agent 2.0.25 | Task with `claude-opus-5-6-high`, `claude-opus-5-6-medium`, `claude-sonnet-5-6-high`, `grok-4.7-medium` from a Composer boss; `modelUsage` in `--output-format json` lists each. An advisor helper ran by name as `subagent_type` | IDE, Fable slugs |
 
-The Antigravity and Cursor helper runs used definitions with the same model and
-settings but other names and partly different text. A Composer helper called by
-name was not recorded.
+The Antigravity and Cursor runs in the table used definitions with the same
+models but other names. Under the present names, also on 2026-12-22:
+`mk-boss-flash` from a Neon boss (`--mode auto`) ran a command and wrote a file,
+and `mk-boss-composer` ran by name from a Composer boss. Before 0.8.1 the flash
+helper had no `tools` list and could only read. `mk-boss-pro` and
+`mk-boss-advisor` were not run under these names.
 
 Model lists were read from `codex debug models`, `agy models` and
 `cursor-agent models`; Claude Code has no list command. Antigravity lists differ

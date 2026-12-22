@@ -4,6 +4,7 @@ description: Read-only second-opinion helper on the Pro tier (Gemini Helium at x
 subagent: true
 mainAgent: false
 model: pro
+tools: [read_file, search_web]
 ---
 
 # System Prompt

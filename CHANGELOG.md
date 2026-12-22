@@ -6,6 +6,11 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-22
+
+### Fixed
+- `mk-boss` on Antigravity: the helper definitions list their `tools`. Without the list Antigravity gives a subagent only a small read-only set, so `mk-boss-flash` could neither edit files nor run commands. Reinstall with `--force` to replace the old helper files.
+
 ## [0.8.0] - 2026-12-22
 
 ### Added
@@ -159,7 +164,8 @@ path.
   never overwrites without `--force`).
 - English and Polish READMEs, CONTRIBUTING, SECURITY, MIT license.
 
-[Unreleased]: https://github.com/KasprowiczM/mk-skills/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/KasprowiczM/mk-skills/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/KasprowiczM/mk-skills/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/KasprowiczM/mk-skills/compare/v0.7.1...v0.8.0
 [0.4.0]: https://github.com/KasprowiczM/mk-skills/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/KasprowiczM/mk-skills/compare/v0.2.0...v0.3.0
