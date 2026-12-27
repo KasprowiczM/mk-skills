@@ -6,6 +6,13 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-27
+
+### Changed
+- `mk-progress`: a stronger rules-file snippet, now three lines. In live tests the 0.9.0 wording was too weak: Grok Build kept no list for a task it judged simple. Replace the old lines in your rules file.
+- `mk-progress`: a tool whose schema is loaded on demand counts as existing, and a task that looks simple still gets the list.
+- `mk-progress` notes: Grok Build loads the todo tool on demand and takes global rules from `~/.grok/rules/`; in Codex 0.179.0 the `update_plan` switch and its off default are now confirmed by live runs. Single runs on a trivial task, recorded in `EVIDENCE.md`.
+
 ## [0.9.0] - 2026-12-27
 
 ### Added
@@ -175,7 +182,8 @@ path.
   never overwrites without `--force`).
 - English and Polish READMEs, CONTRIBUTING, SECURITY, MIT license.
 
-[Unreleased]: https://github.com/KasprowiczM/mk-skills/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/KasprowiczM/mk-skills/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/KasprowiczM/mk-skills/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/KasprowiczM/mk-skills/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/KasprowiczM/mk-skills/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/KasprowiczM/mk-skills/compare/v0.7.1...v0.8.0

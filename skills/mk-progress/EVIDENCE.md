@@ -16,8 +16,51 @@ One run per harness, prompt: a 3-step read-only task that named the skill.
 | agy 1.6.2, `agy -p --sandbox --output-format stream-json` | The skill was read. `update_steps` was called 3 times, first with `{"steps":[{"status":"in_progress","title":...},{"status":"pending","title":...},...]}`, returned "OK", final all `done`. The last step was never shown `in_progress`. |
 | cursor-agent 2.0.25 (Grok Build), `-p --sandbox read-only --permission-mode default` | `todo_write` was called 4 times, first `{"merge":false,"todos":[{"id":"1","content":...,"status":"in_progress"},...]}`, later `merge:true` by id, final all `completed`. The project copy in `.agents/skills` was not discovered: the project was not trusted ("Project trusted: no"). |
 
-The texts of the skill and harness files were revised after these runs; the
-revised texts were not run. Claude Code was not run.
+The texts of the skill and harness files were revised after these runs. Claude
+Code was not run.
+
+## Rules-file tests, 2026-12-27, after 0.9.0
+
+One run each, on a trivial task, in a scratch project with three small text
+files. The prompt did not name the skill: "Do these in order: 1) list the files
+here, 2) count the lines in each .txt file, 3) tell me which file is longest."
+
+### A. Codex CLI 0.179.0
+
+```
+codex exec --json --sandbox read-only --ephemeral -c tools.update_plan.enabled=true "<prompt>"
+codex exec --json --sandbox read-only --ephemeral "<prompt>"   # [tools.update_plan] enabled = true in the config file
+```
+
+- Both ways of setting the switch gave a `todo_list` item (`item.started`, three
+  `item.updated`, `item.completed`) with `items` of `{text, completed}`. It was
+  made before the first command and ended with all three steps completed.
+- The earlier run without the switch (first table) had no plan event and printed
+  the text fallback.
+- With a rules-file line in place the agent also read the installed `SKILL.md`
+  and `harness/codex.md` unprompted.
+
+### B. Grok Build CLI (`cursor-agent` 2.0.25)
+
+```
+cursor-agent -p --sandbox read-only --permission-mode default --no-memory --output-format streaming-json "<prompt>"
+```
+
+The always-on rule was in a file under `~/.grok/rules/`; `grok inspect` lists
+such a file as a global instruction. The todo tool's schema is loaded on demand:
+`search_tool` first, then `todo_write`. Three wordings, one run each:
+
+| Wording of the rule | Seen |
+|---|---|
+| 1. Load the skill at the start of any task with two or more steps and use the native checklist tool; without one, print the checklist and a status line per step (close to the 0.9.0 snippet) | The task was judged too simple; no list at all |
+| 2. Adds: make the list first, before other tools; skip it only for a one-line answer with no tool calls; a task that looks simple still gets the list | Text checklist only (`○ ○ ○`, then `✓ ✓ ✓`); the call that loads the tool schema was avoided |
+| 3. Adds: use the native checklist tool, also when its schema must be loaded first; only a harness without one prints the checklist | `search_tool`, then `todo_write` three times: step 1 `in_progress`; step 1 `completed` and step 2 `in_progress`; all three `completed`. The tool result has a `TodosUpdated` summary with these words |
+
+Codex was run again with wording 3: the list was made before the commands and
+ended with all steps completed.
+
+The snippet published in 0.9.0 is superseded by the three lines in `SKILL.md`,
+which follow wording 3.
 
 ## Claude Code 2.1.355
 
@@ -34,9 +77,11 @@ revised texts were not run. Claude Code was not run.
 |---|---|
 | `update_plan`, `explanation`, step and status, one `in_progress`, refused in Plan mode | binary |
 | Status words `pending`, `in_progress`, `completed` | binary (prompt text) |
-| Config key `tools.update_plan.enabled` | binary |
+| Config key `tools.update_plan.enabled` | binary; confirmed by live run A, with `-c` and in the config file |
 | Status-line item `task-progress` | binary |
-| Off by default since 0.152.0 | unverified: third-party reports, for example https://codex.danielvaughan.com/2026/09/03/codex-cli-v0152-vim-search-mcp-per-tool-token-limits-planning-tool-opt-in/ ; the live run without the switch made no call, which agrees |
+| Off by default in 0.179.0 | confirmed: no plan event in the run without the switch, `todo_list` items in the runs with it |
+| `codex exec --json` shows the plan as `todo_list` with `text` and `completed` | live run A |
+| The default changed in 0.152.0 | unverified: third-party reports, for example https://codex.danielvaughan.com/2026/09/03/codex-cli-v0152-vim-search-mcp-per-tool-token-limits-planning-tool-opt-in/ |
 | How the desktop app shows the plan, `/statusline` as the way to add the item | unverified |
 
 ## Antigravity (agy 1.6.2; 1.6.4 installed at the later check)
@@ -57,6 +102,8 @@ revised texts were not run. Claude Code was not run.
 | `todo_write` and `TodoWrite` names; `merge`, `todos` with `id` | binary; `todo_write` also in the live run |
 | `content` field; statuses `pending`, `in_progress`, `completed`, `cancelled` | binary (`TodoStatus` next to `TodoWriteInput`) |
 | The tool text asks for a list from three steps | binary (tool text) |
+| Grok Build loads the todo tool's schema on demand (`search_tool` first) | live run B |
+| The CLI takes global rules from `~/.grok/rules/*.md` | live run B, `grok inspect` |
 | `Ctrl+T` toggles the todos pane | binary (built-in help); not seen on screen |
 | Project skills load only in a trusted project | live run |
 | Cursor IDE, and Cursor's own `cursor-agent` without Grok | unverified |

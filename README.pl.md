@@ -13,7 +13,7 @@ Antigravity i Cursor. Jedno repozytorium, jeden instalator.
 | [`mk-prompt`](skills/mk-prompt/SKILL.md) | Zamienia chaotyczny lub podyktowany tekst w jeden krótki, uporządkowany prompt do przejrzenia przed wysłaniem. Także Quick Action w macOS i skrypt powłoki. Dodaje sekcję „Tryb pracy” i dobiera pasujące skille z zainstalowanych. W czacie najpierw zadaje do trzech krótkich pytań o realne luki, potem uzupełnia prompt o to, co dopiszesz. | `/mk-prompt:mk-prompt` (wtyczka), `/mk-prompt` lub `$mk-prompt` (`install.sh`) |
 | [`mk-progress`](skills/mk-progress/SKILL.md) | Prowadzi plan zadania wieloetapowego jako listę odhaczaną na bieżąco: w natywnej liście agenta albo jako krótki tekst z linią postępu. W Claude Code robi to [mod MK Progress](plugins/mk-progress/README.md); skill jest dla Codex, Antigravity i Cursor (albo Claude Code bez moda). | `/mk-progress` lub `$mk-progress` (`install.sh`) |
 
-Wtyczki ze skilli nie mają wersji: każdy push na `main` to aktualizacja. Wydanie repozytorium to 0.9.0 (zobacz [CHANGELOG.md](CHANGELOG.md)). Dodanie skilla to jeden nowy folder w `skills/` i jeden wiersz w tabeli.
+Wtyczki ze skilli nie mają wersji: każdy push na `main` to aktualizacja. Wydanie repozytorium to 0.9.1 (zobacz [CHANGELOG.md](CHANGELOG.md)). Dodanie skilla to jeden nowy folder w `skills/` i jeden wiersz w tabeli.
 
 ## Mody
 
@@ -237,11 +237,12 @@ Trzy sposoby użycia. Poniższe ścieżki skryptów dotyczą `install.sh` do Cla
 
 ### mk-progress
 
-Wyzwalacze: początek zadania z dwoma lub więcej krokami albo „mk-progress”, „pasek postępu”, „pokaż postęp”, „pokaż listę zadań”, "show progress", "keep a task list". Skill ładuje się tylko po wyzwoleniu; żeby lista była zawsze, wklej te dwie linie do pliku z zasadami (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md` albo reguła Cursora z `alwaysApply: true`):
+Wyzwalacze: początek zadania z dwoma lub więcej krokami albo „mk-progress”, „pasek postępu”, „pokaż postęp”, „pokaż listę zadań”, "show progress", "keep a task list". Skill ładuje się tylko po wyzwoleniu; żeby lista była zawsze, wklej te trzy linie do pliku z zasadami (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md` albo reguła Cursora z `alwaysApply: true`):
 
 ```
-For any task with two or more steps, load the mk-progress skill first and keep a live task list as it says.
-Use your native checklist tool; without one, print the checklist (✓ done, ◐ in progress, ○ pending) and one status line per step.
+For any task that needs two or more steps or tool calls, make a live task list first, before other tools, and update it as each step finishes; complete the last step before the final answer.
+Use your native checklist tool, also when its schema must be loaded first; only a harness without one prints the checklist (✓ done, ◐ in progress, ○ pending) and one status line per step.
+Skip the list only for a one-line answer with no tool calls: a task that looks simple still gets it. The mk-progress skill has the details.
 ```
 
 W Codex natywna lista wymaga przełącznika w `~/.codex/config.toml`; bez niego dostaniesz listę tekstową:

@@ -31,7 +31,7 @@ is in [`EVIDENCE.md`](../skills/mk-boss/EVIDENCE.md).
   model (with `fork_turns: "none"`; the session logs record it), and the
   `codex exec` fallback answered. Desktop app untested.
 
-**Task lists** (`mk-progress`): `update_plan`. Reported off by default since 0.152.0;
+**Task lists** (`mk-progress`): `update_plan`. Off by default in CLI 0.179.0;
 turn it on with `[tools.update_plan] enabled = true` in `~/.codex/config.toml`.
 Covers the CLI, the ChatGPT desktop app and the IDE extension; only the CLI had
 a live run.

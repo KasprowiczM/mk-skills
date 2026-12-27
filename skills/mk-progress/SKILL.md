@@ -25,11 +25,13 @@ claims; for maintenance only).
   them and read nothing more, not even the harness file. A harness's own tool
   description is not such a rule: use it together with this skill.
 - It applies to any task with two or more steps or tool calls; skip it for
-  anything smaller. Subagents keep no list.
+  anything smaller. A task that looks simple still gets the list. Subagents keep
+  no list.
 
 ## Where the list lives
 
-Look in your own tool list first. Take the first that exists:
+Look in your own tool list first. A tool whose schema is loaded on demand counts
+as existing: load it and use it. Take the first that exists:
 
 1. The native checklist tool:
 
@@ -101,9 +103,11 @@ for one.
 The agent cannot switch a missing tool on; each harness file says which switch
 there is. A skill loads only when it is triggered. To have the list always, paste
 this into your rules file (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or a Cursor
-rule with `alwaysApply: true`):
+rule with `alwaysApply: true`). Keep every clause: in a test, weaker wordings got
+no list for a simple-looking task, or a text list instead of the tool:
 
 ```
-For any task with two or more steps, load the mk-progress skill first and keep a live task list as it says.
-Use your native checklist tool; without one, print the checklist (✓ done, ◐ in progress, ○ pending) and one status line per step.
+For any task that needs two or more steps or tool calls, make a live task list first, before other tools, and update it as each step finishes; complete the last step before the final answer.
+Use your native checklist tool, also when its schema must be loaded first; only a harness without one prints the checklist (✓ done, ◐ in progress, ○ pending) and one status line per step.
+Skip the list only for a one-line answer with no tool calls: a task that looks simple still gets it. The mk-progress skill has the details.
 ```
