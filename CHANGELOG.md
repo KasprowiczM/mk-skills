@@ -6,6 +6,17 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-27
+
+### Added
+- `mk-progress` skill: the portable form of the MK Progress mod for Codex, Antigravity and Cursor. It keeps the plan in the harness's native checklist, or as text with a progress line. It covers the CLI, desktop and IDE surfaces of each (only the `codex`, `cursor-agent` and `agy` CLIs had a live run). It has no marketplace entry: in Claude Code the mod does this.
+
+### Changed
+- `scripts/check.sh`: a skill folder is accepted without a marketplace skill entry when a mod of the same name exists; `GEMINI.md` counts as a rules file, not a missing skill file.
+
+### Fixed
+- `scripts/check.sh`: no silent exit 1 when the last folder under `skills/` has no `SKILL.md`; a plugin with an empty `skills` array counts as a mod with and without `jq`; the count line reads correctly for one skill.
+
 ## [0.8.1] - 2026-12-22
 
 ### Fixed
@@ -164,7 +175,8 @@ path.
   never overwrites without `--force`).
 - English and Polish READMEs, CONTRIBUTING, SECURITY, MIT license.
 
-[Unreleased]: https://github.com/KasprowiczM/mk-skills/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/KasprowiczM/mk-skills/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/KasprowiczM/mk-skills/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/KasprowiczM/mk-skills/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/KasprowiczM/mk-skills/compare/v0.7.1...v0.8.0
 [0.4.0]: https://github.com/KasprowiczM/mk-skills/compare/v0.3.0...v0.4.0

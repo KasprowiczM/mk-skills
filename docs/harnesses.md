@@ -17,6 +17,10 @@ is in [`EVIDENCE.md`](../skills/mk-boss/EVIDENCE.md).
   A Fable call can bill usage credits and needs your yes.
   Not tested: upward call to Fable, desktop Code tab.
 
+**Task lists** (`mk-progress`): the MK Progress mod does it. Without the mod:
+`TaskCreate` / `TaskUpdate`, left out by default on newer models unless
+`CLAUDE_CODE_ENABLE_TODO_TOOLS=1`.
+
 ## Codex (CLI and ChatGPT/Codex desktop)
 
 - Skills: `$HOME/.agents/skills`. Mention a skill with `$mk-boss` (CLI/IDE)
@@ -26,6 +30,11 @@ is in [`EVIDENCE.md`](../skills/mk-boss/EVIDENCE.md).
 - Consultation up: tested. `spawn_agent` naming a stronger model ran on that
   model (with `fork_turns: "none"`; the session logs record it), and the
   `codex exec` fallback answered. Desktop app untested.
+
+**Task lists** (`mk-progress`): `update_plan`. Reported off by default since 0.152.0;
+turn it on with `[tools.update_plan] enabled = true` in `~/.codex/config.toml`.
+Covers the CLI, the ChatGPT desktop app and the IDE extension; only the CLI had
+a live run.
 
 ## Antigravity (IDE and `agy`)
 
@@ -46,6 +55,10 @@ is in [`EVIDENCE.md`](../skills/mk-boss/EVIDENCE.md).
   `agy --model <stronger id> --mode plan -p="<question>"`, tested in the CLI.
   Model lists differ by account. IDE and Orchestrator models untested.
 
+**Task lists** (`mk-progress`): `update_steps`; `agy` shows `N/M steps` under the
+status line. Covers `agy`, the IDE and the desktop app; only `agy` had a live
+run.
+
 ## Cursor (IDE and `cursor-agent`)
 
 - Skills: `~/.cursor/skills`. Cursor also reads `~/.agents/skills`,
@@ -61,6 +74,11 @@ is in [`EVIDENCE.md`](../skills/mk-boss/EVIDENCE.md).
   from a Composer boss; no run from a higher boss.
 - Consultation up: tested in `cursor-agent` (Task `model` with the effort in the
   slug, and an advisor helper by name). IDE and Fable untested.
+
+**Task lists** (`mk-progress`): `todo_write`; `Ctrl+T` shows the todos pane in the CLI.
+Covers Cursor / Grok Build (desktop app, `cursor-agent`, `grok`); only
+`cursor-agent` had a live run. Sources for all four:
+[`EVIDENCE.md`](../skills/mk-progress/EVIDENCE.md), checked 2026-12-27.
 
 ## Editing the model ladders
 

@@ -11,8 +11,9 @@ Antigravity and Cursor. One repository, one installer.
 |---|---|---|
 | [`mk-boss`](skills/mk-boss/SKILL.md) | Orchestrator mode: the session's model is the "boss" that plans and delegates work down a ladder of cheaper subagent models (small jobs it does itself), then spot-checks the results. It can also consult a stronger model upward (advisor or expert) at defined points. The goal: the same quality at a lower cost. Runs only when you ask for it explicitly. | `/mk-boss:mk-boss` (plugin), `/mk-boss` or `$mk-boss` (`install.sh`) |
 | [`mk-prompt`](skills/mk-prompt/SKILL.md) | Turns rambling or dictated text into one short, well-structured prompt to review before sending. Also a macOS Quick Action and a shell script. Adds a Working mode section and picks fitting skills from your installed skills. In chat it first asks up to three short clarifying questions about real gaps, then refines the prompt as you add notes. | `/mk-prompt:mk-prompt` (plugin), `/mk-prompt` or `$mk-prompt` (`install.sh`) |
+| [`mk-progress`](skills/mk-progress/SKILL.md) | Keeps the plan of a multi-step task as a live checklist, in the harness's native list or as short text with a progress line. In Claude Code the [MK Progress mod](plugins/mk-progress/README.md) does this; the skill is for Codex, Antigravity and Cursor (or Claude Code without the mod). | `/mk-progress` or `$mk-progress` (`install.sh`) |
 
-Skill plugins carry no version: every push to `main` is an update. The repository release is 0.8.1 (see [CHANGELOG.md](CHANGELOG.md)). Adding a skill later is one new folder under `skills/` plus one row above.
+Skill plugins carry no version: every push to `main` is an update. The repository release is 0.9.0 (see [CHANGELOG.md](CHANGELOG.md)). Adding a skill later is one new folder under `skills/` plus one row above.
 
 ## Mods
 
@@ -20,11 +21,11 @@ Mods are Claude Code plugins that change Claude's own interface. They need a Cla
 
 | Mod | What it does | Version |
 |---|---|---|
-| [`mk-progress`](plugins/mk-progress/README.md) | A Claude Code mod: a side pane with live subagent cards (Clawd crab coloured by model, steps, time, tokens, cost) and a purple task progress bar above the prompt. | 0.10.0 |
+| [`mk-progress`](plugins/mk-progress/README.md) | A Claude Code mod: a side pane with live subagent cards (Clawd crab coloured by model, steps, time, tokens, cost) and a purple task progress bar above the prompt. The [`mk-progress` skill](skills/mk-progress/SKILL.md) is its task list for the other harnesses. | 0.10.0 |
 
 ## Claude Code: plugins
 
-This repository is one Claude Code plugin marketplace, `mk-skills`. Every skill (`mk-boss`, `mk-prompt`) and every mod (`mk-progress`) is a plugin in it, so you can install all of them or only the ones you pick. Plugin skills are invoked as `/<plugin>:<skill>`: `/mk-boss:mk-boss` and `/mk-prompt:mk-prompt`. Skills installed with `install.sh` (sections below) have no plugin prefix: `/mk-boss`, `/mk-prompt`. Use one route per skill, not both.
+This repository is one Claude Code plugin marketplace, `mk-skills`. Every skill (`mk-boss`, `mk-prompt`) and every mod (`mk-progress`) is a plugin in it, so you can install all of them or only the ones you pick. Plugin skills are invoked as `/<plugin>:<skill>`: `/mk-boss:mk-boss` and `/mk-prompt:mk-prompt`. Skills installed with `install.sh` (sections below) have no plugin prefix: `/mk-boss`, `/mk-prompt`. Use one route per skill, not both. The `mk-progress` skill has no plugin of its own: in Claude Code install the mod, elsewhere use `install.sh`.
 
 ```
 /plugin marketplace add KasprowiczM/mk-skills
@@ -75,6 +76,8 @@ bash install.sh --harness claude --skill all --dry-run   # preview
 bash install.sh --harness claude --skill all             # install
 ```
 
+With the MK Progress mod installed, leave the `mk-progress` skill out in Claude Code: install the others by name.
+
 Flags: `--harness <claude|codex|antigravity|cursor|all>`, `--skill <name|all>`,
 `--dry-run` (change nothing), `--link` (symlink to this checkout instead of
 copying, so `git pull` updates the skill), `--force` (replace an existing
@@ -90,7 +93,7 @@ did and records it in `~/.mk-skills/manifest`. Start a new session afterwards.
 | Antigravity | `~/.gemini/config/skills` | verified ([docs](https://antigravity.google/docs/skills)) | `/mk-boss` (App and CLI), or naming it in a message | tested for the flash helper (CLI) | tested with one-shot `agy --model ...` (CLI); the `pro` helper is a second opinion, not a stronger model |
 | Cursor | `~/.cursor/skills` | verified ([docs](https://cursor.com/docs/skills)) | type `/` in Agent chat and pick it | partly tested (Task `model` confirmed in `cursor-agent`; no run from a higher boss; IDE untested) | tested in `cursor-agent` (Task `model` and the advisor helper by name; Fable and IDE untested) |
 
-`mk-boss` never starts on its own: only when you ask for it (see Usage). `mk-prompt` can also load when your message matches its description.
+`mk-boss` never starts on its own: only when you ask for it (see Usage). `mk-prompt` and `mk-progress` can also load when your message matches their description.
 
 Test results are from 2026-12-22 (Claude Code 2.1.355, codex-cli 0.179.0, agy
 1.6.2, cursor-agent 2.0.25; headless, read-only prompts) and are recorded in
@@ -227,6 +230,26 @@ Three ways to use it. The script paths below are for `install.sh` into Claude Co
    System Settings > Keyboard > Keyboard Shortcuts > Services > Text.
    `uninstall.sh` also removes a Quick Action installed from the copy it removes.
 3. **Terminal:** `pbpaste | ~/.claude/skills/mk-prompt/scripts/structure.sh | pbcopy`
+
+### mk-progress
+
+Triggers: the start of a task with two or more steps, or "mk-progress", "pasek postępu", "pokaż postęp", "pokaż listę zadań", "show progress", "keep a task list". A skill loads only when triggered; to have the list always, put these two lines in your rules file (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or a Cursor rule with `alwaysApply: true`):
+
+```
+For any task with two or more steps, load the mk-progress skill first and keep a live task list as it says.
+Use your native checklist tool; without one, print the checklist (✓ done, ◐ in progress, ○ pending) and one status line per step.
+```
+
+In Codex the native list needs a switch in `~/.codex/config.toml`; without it you get the text list:
+
+```toml
+[tools.update_plan]
+enabled = true
+```
+
+In Claude Code use the [MK Progress mod](plugins/mk-progress/README.md) instead.
+
+It covers Codex (CLI, ChatGPT desktop app, IDE extension), Cursor / Grok Build (desktop app and CLI) and Antigravity (CLI, IDE, desktop app); only the three CLIs (`codex`, `cursor-agent`, `agy`) had a live run.
 
 ## Update
 

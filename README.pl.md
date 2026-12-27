@@ -11,8 +11,9 @@ Antigravity i Cursor. Jedno repozytorium, jeden instalator.
 |---|---|---|
 | [`mk-boss`](skills/mk-boss/SKILL.md) | Tryb orkiestry: model sesji jest „szefem”, który planuje i zleca pracę tańszym modelom subagentów (drabinka modeli; drobne rzeczy robi sam), a potem wyrywkowo sprawdza wyniki. Może też w określonych momentach zapytać mocniejszy model (doradca lub ekspert). Cel: ta sama jakość przy niższym koszcie. Działa tylko na Twoją wyraźną prośbę. | `/mk-boss:mk-boss` (wtyczka), `/mk-boss` lub `$mk-boss` (`install.sh`) |
 | [`mk-prompt`](skills/mk-prompt/SKILL.md) | Zamienia chaotyczny lub podyktowany tekst w jeden krótki, uporządkowany prompt do przejrzenia przed wysłaniem. Także Quick Action w macOS i skrypt powłoki. Dodaje sekcję „Tryb pracy” i dobiera pasujące skille z zainstalowanych. W czacie najpierw zadaje do trzech krótkich pytań o realne luki, potem uzupełnia prompt o to, co dopiszesz. | `/mk-prompt:mk-prompt` (wtyczka), `/mk-prompt` lub `$mk-prompt` (`install.sh`) |
+| [`mk-progress`](skills/mk-progress/SKILL.md) | Prowadzi plan zadania wieloetapowego jako listę odhaczaną na bieżąco: w natywnej liście agenta albo jako krótki tekst z linią postępu. W Claude Code robi to [mod MK Progress](plugins/mk-progress/README.md); skill jest dla Codex, Antigravity i Cursor (albo Claude Code bez moda). | `/mk-progress` lub `$mk-progress` (`install.sh`) |
 
-Wtyczki ze skilli nie mają wersji: każdy push na `main` to aktualizacja. Wydanie repozytorium to 0.8.1 (zobacz [CHANGELOG.md](CHANGELOG.md)). Dodanie skilla to jeden nowy folder w `skills/` i jeden wiersz w tabeli.
+Wtyczki ze skilli nie mają wersji: każdy push na `main` to aktualizacja. Wydanie repozytorium to 0.9.0 (zobacz [CHANGELOG.md](CHANGELOG.md)). Dodanie skilla to jeden nowy folder w `skills/` i jeden wiersz w tabeli.
 
 ## Mody
 
@@ -20,11 +21,11 @@ Mody to wtyczki Claude Code zmieniające interfejs samego Claude. Wymagają wers
 
 | Mod | Co robi | Wersja |
 |---|---|---|
-| [`mk-progress`](plugins/mk-progress/README.md) | Mod do Claude Code: boczny panel z kartami subagentów na żywo (krab Clawd w kolorze modelu, kroki, czas, tokeny, koszt) i fioletowy pasek postępu zadań nad promptem. | 0.10.0 |
+| [`mk-progress`](plugins/mk-progress/README.md) | Mod do Claude Code: boczny panel z kartami subagentów na żywo (krab Clawd w kolorze modelu, kroki, czas, tokeny, koszt) i fioletowy pasek postępu zadań nad promptem. Jego listę zadań dla pozostałych agentów daje [skill `mk-progress`](skills/mk-progress/SKILL.md). | 0.10.0 |
 
 ## Claude Code: wtyczki
 
-To repozytorium jest jednym marketplace'em wtyczek Claude Code, `mk-skills`. Każdy skill (`mk-boss`, `mk-prompt`) i każdy mod (`mk-progress`) jest w nim wtyczką, więc instalujesz wszystko albo tylko wybrane. Skille wtyczek wywołuje się jako `/<wtyczka>:<skill>`: `/mk-boss:mk-boss` i `/mk-prompt:mk-prompt`. Skille zainstalowane przez `install.sh` (sekcje niżej) nie mają prefiksu wtyczki: `/mk-boss`, `/mk-prompt`. Dla każdego skilla używaj jednej drogi, nie obu.
+To repozytorium jest jednym marketplace'em wtyczek Claude Code, `mk-skills`. Każdy skill (`mk-boss`, `mk-prompt`) i każdy mod (`mk-progress`) jest w nim wtyczką, więc instalujesz wszystko albo tylko wybrane. Skille wtyczek wywołuje się jako `/<wtyczka>:<skill>`: `/mk-boss:mk-boss` i `/mk-prompt:mk-prompt`. Skille zainstalowane przez `install.sh` (sekcje niżej) nie mają prefiksu wtyczki: `/mk-boss`, `/mk-prompt`. Dla każdego skilla używaj jednej drogi, nie obu. Skill `mk-progress` nie ma własnej wtyczki: w Claude Code zainstaluj mod, gdzie indziej użyj `install.sh`.
 
 ```
 /plugin marketplace add KasprowiczM/mk-skills
@@ -75,6 +76,8 @@ bash install.sh --harness claude --skill all --dry-run   # podgląd
 bash install.sh --harness claude --skill all             # instalacja
 ```
 
+Jeśli masz mod MK Progress, nie instaluj w Claude Code skilla `mk-progress`: pozostałe zainstaluj po nazwie.
+
 Flagi: `--harness <claude|codex|antigravity|cursor|all>`, `--skill <nazwa|all>`,
 `--dry-run` (nic nie zmienia), `--link` (dowiązanie symboliczne do tego
 repozytorium zamiast kopii, więc `git pull` aktualizuje skill), `--force`
@@ -91,7 +94,7 @@ Po instalacji uruchom nową sesję.
 | Antigravity | `~/.gemini/config/skills` | potwierdzone ([docs](https://antigravity.google/docs/skills)) | `/mk-boss` (aplikacja i CLI), lub nazwa w wiadomości | przetestowane dla pomocnika flash (CLI) | przetestowane jednorazowym `agy --model ...` (CLI); pomocnik `pro` to druga opinia, nie mocniejszy model |
 | Cursor | `~/.cursor/skills` | potwierdzone ([docs](https://cursor.com/docs/skills)) | wpisz `/` w czacie Agenta i wybierz | częściowo (`model` w Task potwierdzony w `cursor-agent`; bez próby od wyższego szefa; IDE nieprzetestowane) | przetestowane w `cursor-agent` (`model` w Task i pomocnik doradca po nazwie; Fable i IDE nieprzetestowane) |
 
-`mk-boss` nigdy nie startuje sam: tylko na Twoją prośbę (zobacz Użycie). `mk-prompt` może też załadować się, gdy wiadomość pasuje do jego opisu.
+`mk-boss` nigdy nie startuje sam: tylko na Twoją prośbę (zobacz Użycie). `mk-prompt` i `mk-progress` mogą też załadować się, gdy wiadomość pasuje do ich opisu.
 
 Wyniki testów pochodzą z 2026-12-22 (Claude Code 2.1.355, codex-cli 0.179.0,
 agy 1.6.2, cursor-agent 2.0.25; bez interfejsu, z promptami tylko do odczytu) i
@@ -231,6 +234,26 @@ Trzy sposoby użycia. Poniższe ścieżki skryptów dotyczą `install.sh` do Cla
    systemowe > Klawiatura > Skróty klawiszowe > Usługi > Tekst.
    `uninstall.sh` usuwa też Quick Action zainstalowaną z kopii, którą usuwa.
 3. **Terminal:** `pbpaste | ~/.claude/skills/mk-prompt/scripts/structure.sh | pbcopy`
+
+### mk-progress
+
+Wyzwalacze: początek zadania z dwoma lub więcej krokami albo „mk-progress”, „pasek postępu”, „pokaż postęp”, „pokaż listę zadań”, "show progress", "keep a task list". Skill ładuje się tylko po wyzwoleniu; żeby lista była zawsze, wklej te dwie linie do pliku z zasadami (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md` albo reguła Cursora z `alwaysApply: true`):
+
+```
+For any task with two or more steps, load the mk-progress skill first and keep a live task list as it says.
+Use your native checklist tool; without one, print the checklist (✓ done, ◐ in progress, ○ pending) and one status line per step.
+```
+
+W Codex natywna lista wymaga przełącznika w `~/.codex/config.toml`; bez niego dostaniesz listę tekstową:
+
+```toml
+[tools.update_plan]
+enabled = true
+```
+
+W Claude Code użyj zamiast tego [moda MK Progress](plugins/mk-progress/README.md).
+
+Obejmuje Codex (CLI, aplikacja ChatGPT na komputer, rozszerzenie IDE), Cursor / Grok Build (aplikacja i CLI) oraz Antigravity (CLI, IDE, aplikacja); próbę na żywo miały tylko trzy CLI (`codex`, `cursor-agent`, `agy`).
 
 ## Aktualizacja
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Pre-publish checks: marketplace validation, plugin validation, mod tests,
-# and skills <-> marketplace entries. Run from anywhere.
+# and skills <-> marketplace entries (a skill may instead be covered by a mod of
+# the same name). Run from anywhere.
 set -euo pipefail
 
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -55,20 +56,25 @@ for path in sorted(glob.glob("skills/*/SKILL.md") + glob.glob("skills/*/helpers/
     if path.endswith("SKILL.md"):
         root = os.path.dirname(path)
         for ref in set(re.findall(r"`((?:harness|scripts|helpers)/[\w./-]+|[\w-]+\.(?:md|toml))`", text)):
-            if ref not in ("SKILL.md", "AGENTS.md", "CLAUDE.md") and not os.path.exists(os.path.join(root, ref)):
+            if ref not in ("SKILL.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md") and not os.path.exists(os.path.join(root, ref)):
                 print(f"{path}: names a missing file {ref}"); bad = 1
 sys.exit(bad)
 PYEOF
 
 echo "== skills <-> marketplace entries"
 if command -v jq >/dev/null 2>&1; then
-  entries="$(jq -r '.plugins[] | select(.skills) | .skills[] | sub("^\\./skills/";"")' "$MANIFEST" | sort)"
-  names="$(jq -r '.plugins[] | select(.skills) | .name' "$MANIFEST" | sort)"
+  entries="$(jq -r '.plugins[] | select((.skills // []) | length > 0) | .skills[] | sub("^\\./skills/";"")' "$MANIFEST" | sort)"
+  names="$(jq -r '.plugins[] | select((.skills // []) | length > 0) | .name' "$MANIFEST" | sort)"
+  mods="$(jq -r '.plugins[] | select((.skills // []) | length == 0) | .name' "$MANIFEST" | sort)"
 else
   entries="$(python3 -c 'import json; [print(s[len("./skills/"):]) for p in json.load(open(".claude-plugin/marketplace.json"))["plugins"] for s in p.get("skills",[])]' | sort)"
   names="$(python3 -c 'import json; [print(p["name"]) for p in json.load(open(".claude-plugin/marketplace.json"))["plugins"] if p.get("skills")]' | sort)"
+  mods="$(python3 -c 'import json; [print(p["name"]) for p in json.load(open(".claude-plugin/marketplace.json"))["plugins"] if not p.get("skills")]' | sort)"
 fi
-dirs="$(for d in skills/*/; do [ -f "$d/SKILL.md" ] && basename "$d"; done | sort)"
+dirs="$(for d in skills/*/; do if [ -f "$d/SKILL.md" ]; then basename "$d"; fi; done | sort)"
+# A skill with the name of a plugin without skills is covered by that mod.
+covered="$(comm -12 <(echo "$dirs") <(echo "$mods"))"
+dirs="$(comm -23 <(echo "$dirs") <(echo "$mods"))"
 if [ "$dirs" != "$entries" ]; then
   echo "MISMATCH: skills/ dirs vs marketplace skills entries" >&2
   diff <(echo "$dirs") <(echo "$entries") >&2 || true; fail=1
@@ -77,5 +83,6 @@ if [ "$dirs" != "$names" ]; then
   echo "MISMATCH: skill plugin names must equal the skill dir names" >&2; fail=1
 fi
 [ "$fail" -eq 0 ] || exit 1
-echo "ok: $(echo "$dirs" | wc -l | tr -d ' ') skills match their marketplace entries"
+echo "ok: skill folders matching a marketplace entry: $(echo "$dirs" | wc -l | tr -d ' ')"
+[ -z "$covered" ] || echo "ok: covered by a mod of the same name, no skill entry: $(echo $covered)"
 echo "ALL CHECKS PASSED"

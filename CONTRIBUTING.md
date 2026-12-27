@@ -21,12 +21,14 @@ Each skill is exposed as a plugin named exactly like the skill, using the root-s
 { "name": "mk-boss", "source": "./", "skills": ["./skills/mk-boss"], "description": "...", "author": {"name": "mk"}, "homepage": "https://github.com/KasprowiczM/mk-skills" }
 ```
 
+One exception: a skill that is the portable form of a mod with the same name (`mk-progress`) gets no entry of its own. In Claude Code the mod is the implementation; the skill reaches the other harnesses through `install.sh`. `scripts/check.sh` accepts that case.
+
 Why this form: tested with `claude plugin marketplace add` and `install` in a throwaway `HOME` (Claude Code 2.1.330). `claude plugin details` shows exactly 1 skill, 0 hooks, 0 agents for each skill plugin, so neither the other skill nor the mod is loaded. The fallback, if a future build loads extras, is `plugins/<name>/skills/<name>` as a relative symlink to `../../../skills/<name>` (symlinks inside the repo are dereferenced into the plugin cache). Note: the root form caches the whole repo per plugin, which is harmless but larger.
 
 ## Add a new skill
 
 1. Create `skills/<name>/SKILL.md` (frontmatter `name`, `description`) plus any extra files in that folder. The frontmatter must be valid YAML (quote a description that contains `: `).
-2. Add a marketplace entry in `.claude-plugin/marketplace.json`: `name` = folder name, `"source": "./"`, `"skills": ["./skills/<name>"]`, `description`, `author`, `homepage`, `category`, `keywords`. No `version`: the commit SHA is the version, so every push is an update.
+2. Add a marketplace entry in `.claude-plugin/marketplace.json`: `name` = folder name, `"source": "./"`, `"skills": ["./skills/<name>"]`, `description`, `author`, `homepage`, `category`, `keywords`. No `version`: the commit SHA is the version, so every push is an update. Skip this step for a skill covered by a mod of the same name (see above).
 3. Add a row to the Skills table in `README.md` and `README.pl.md`, and a CHANGELOG entry; bump `VERSION`.
 4. Run `scripts/check.sh` and `bash install.sh --harness all --skill all --dry-run`.
 5. Commit and push to `main`. Publishing is the push: users get it with `/plugin marketplace update mk-skills` or auto-update.
